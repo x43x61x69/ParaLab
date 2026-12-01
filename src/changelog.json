@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.3.23",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Imported Neon adults display the food cells for their planet after evolution.",
+            "zh-Hant": "移植的 Neon 角色進化為成體後，細胞畫面會顯示所屬星球的食物細胞。",
+            "zh-Hans": "移植的 Neon 角色进化为成体后，细胞画面会显示所属星球的食物细胞。"
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.22",
       "changes": [
         {

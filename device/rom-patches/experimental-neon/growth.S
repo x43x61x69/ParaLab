@@ -152,16 +152,16 @@ neon_history_cell_icon:
   ldr r1,=0x18000CFC          @ active character ID
   ldrh r1,[r1]
   adr r2,neon_history_species
-  movs r3,#0
-1:ldrh r12,[r2,r3,lsl #1]
-  cmp r12,r1
+  adr r3,neon_history_species_end
+1:ldrh r12,[r2],#2
+  eor r12,r12,r1
+  lsls r12,r12,#18           @ compare the low 14 bits (species ID)
   beq 2f
-  adds r3,#1
-  cmp r3,#15
+  cmp r2,r3
   blo 1b
   b 3f
-2:movs r1,#5
-  udiv r3,r3,r1
+2:ldrh r3,[r2,#-2]
+  lsrs r3,r3,#14             @ upper two bits select the Neon planet
   add r3,r3,r3,lsl #1
   adds r0,#18
   add r0,r3
@@ -173,5 +173,6 @@ neon_cell_pictures:
   .space 54
 .org 0x88
 neon_history_species:
-  .space 30
+  .space 86 * 2
+neon_history_species_end:
 #endif

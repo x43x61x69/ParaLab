@@ -45,7 +45,8 @@ const PROFILE_STATE = ITEM_STATE - 16, PROFILE_MAGIC = 0x31505A4E; // NZP1
 const PROFILE_SPRITES = [153, 191, 154, 192, 155, 193];
 const CELL_CODE = GROWTH_PAGE + 0xD00, CELL_HISTORY = CELL_CODE + 0x10;
 const CELL_TABLE = CELL_CODE + 0x50;
-const CELL_SPECIES = CELL_CODE + 0x88, CELL_SPECIES_END = CELL_SPECIES + 30;
+const CELL_HISTORY_VERSION = CELL_CODE + 0x86, CELL_HISTORY_CURRENT = 1;
+const CELL_SPECIES = CELL_CODE + 0x88, CELL_SPECIES_END = CELL_SPECIES + 86 * 2;
 const CELL_LOOKUP = 0x1BE78, CELL_BASE_TABLE = 0xA3DE2, CELL_SOURCE_TABLE = 0xA5812;
 const CELL_HISTORY_CALLS = [0x4D79A, 0x95B30];
 const GROWTH_VERSION = 6;
@@ -448,23 +449,33 @@ function needsFoodCells(rom) {
 function foodCellHistoryUpgradeNeeded(rom) {
   return growthKind(rom) === 'gen3' &&
     CELL_HISTORY_CALLS.every(at => same(rom.subarray(at, at + 4), growthBranch(at, CELL_HISTORY))) &&
-    rom.subarray(CELL_SPECIES, CELL_SPECIES_END).every(byte => byte === 0xFF);
+    u16(rom, CELL_HISTORY_VERSION) === 0xFFFF;
 }
 
 function upgradeFoodCellHistory(rom) {
   if (!foodCellHistoryUpgradeNeeded(rom)) return rom;
   const header = growthHeader(rom.subarray(GROWTH_PAGE, PROFILE_STATE));
   const config = GROWTH_PAGE + header.config;
-  const ids = Array.from({ length: 15 }, (_, i) => u16(rom, config + i * 2));
-  if (ids.includes(0) || ids.includes(0xFFFF) || new Set(ids).size !== ids.length)
+  const fields = expectedFields.length;
+  const counts = config + 2 * fields * (1 + NATIVE_TEENS + NATIVE_ADULTS);
+  const adultIds = counts + 2 * fields;
+  const roster = expectedFields.flatMap((size, world) => {
+    const count = u16(rom, counts + 2 * world);
+    if (count !== size - 1 - NATIVE_TEENS) throw new Error('Unexpected Neon food cell character count');
+    const ids = [u16(rom, config + 2 * world)];
+    const teens = config + 2 * (fields + world * NATIVE_TEENS);
+    for (let i = 0; i < NATIVE_TEENS; i++) ids.push(u16(rom, teens + 2 * i));
+    for (let i = 0; i < count; i++) ids.push(u16(rom, adultIds + 2 * (world * MAX_ADULTS + i)));
+    return ids.map(id => ({ id, world }));
+  });
+  if (roster.some(({ id }) => id === 0 || id >= 0x4000) ||
+      new Set(roster.map(({ id }) => id)).size !== roster.length ||
+      !rom.subarray(CELL_SPECIES + 30, CELL_SPECIES_END).every(byte => byte === 0xFF))
     throw new Error('Unexpected Neon food cell character list');
   const out = new Uint8Array(rom);
   out.set(growthBinary('gen3').subarray(CELL_CODE - GROWTH_PAGE, CELL_TABLE - GROWTH_PAGE), CELL_CODE);
-  for (let world = 0; world < 3; world++) {
-    const to = CELL_SPECIES + world * 10;
-    w16(out, to, ids[world]);
-    out.set(rom.subarray(config + 6 + world * 8, config + 14 + world * 8), to + 2);
-  }
+  roster.forEach(({ id, world }, i) => w16(out, CELL_SPECIES + 2 * i, id | world << 14));
+  w16(out, CELL_HISTORY_VERSION, CELL_HISTORY_CURRENT);
   return out;
 }
 
