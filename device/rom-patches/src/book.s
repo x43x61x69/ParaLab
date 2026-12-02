@@ -460,14 +460,13 @@ detailTitle:
 #if BOOK_PLATFORM == 2
   mov r0, r2
   skyPage 8f
-  adr r0, extraInitials + 8
+  adr r0, skyInitial
   b 2f
 8:
 #endif
 #if BOOK_PLATFORM
   subs r2, #3
   adr r0, neonInitials
-  b 4f
 #else
   cmp r2, #6
   blo 3f
@@ -477,9 +476,10 @@ detailTitle:
 3:
   subs r2, #3
   adr r0, extraInitials
-#endif
 4:
-  add.w r0, r0, r2, lsl #2
+#endif
+  movs r1, #6
+  mla r0, r2, r1, r0
 2:
   str r0, [r4]
   pop {r4, pc}
@@ -603,15 +603,18 @@ detailSprites:
   .hword 196, 198, 197, 199, 147, 186
   .endr
 #endif
-extraInitials: .hword 329,0, 340,0, 336,0 /* L W S */
-neonInitials: .hword 320,0, 331,0, 337,0  /* C N T */
-.align 2
+neonInitials: .hword 320,317,0, 331,317,0, 337,317,0  /* C- N- T- */
+#if BOOK_PLATFORM == 2
+skyInitial: .hword 336,317 /* S- */
+emptyCaption: .hword 0
+#elif !BOOK_PLATFORM
+extraInitials: .hword 329,317,0, 340,317,0, 336,317,0 /* L- W- S- */
+#endif
 #if BOOK_PLATFORM
 extraIds: .space 2 * (24 + 38 + 24)
 nativeRosters: .space 2 * 3 * 22
 #if BOOK_PLATFORM == 2
 skyRoster: .space 2 * 22
-emptyCaption: .hword 0
 #endif
 #else
 extraIds: .space 2 * (3 * 22 + 24 + 38 + 24)

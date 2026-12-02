@@ -11,7 +11,7 @@
 .global neon_growth_header
 neon_growth_header:
   .word 0x5747524E             @ NRGW
-  .word 6                      @ resolve the resident eye part for imported youngsters
+  .word 7                      @ reuse the corrected eye part when rebuilding appearance
   .word neon_growth_hook - neon_growth_header
   .word neon_growth_config - neon_growth_header
 
@@ -96,10 +96,12 @@ neon_cached_eye:
 neon_eye_range:
   .word 0
 
+.org 0xd4
 /* The native save builder subtracts the first body sprite ID from each pose's
  * sprite ID. Import deduplication can make these IDs nonconsecutive, while
  * the separately copied eye sprites are still in resident parts 1 and 4.
- * The renderer reads only the first halfword of the returned layer. */
+ * The save builder and renderer both read only the first halfword of the
+ * returned layer. */
 .thumb_func
 neon_resident_eye:
   push {r4,r5,r6,lr}
@@ -110,11 +112,14 @@ neon_resident_eye:
   cbz r0,3f
   cmp r4,#54
   bhs 3f
-  ldrh r5,[r5,#0xe]        @ species that supplies the resident eyes
+  ldrh r3,[r5,#0xe]        @ inherited eye species
+  ldrh.w r5,[r5,#0x10a]    @ body species that generated the saved pose indices
   ldr r1,=neon_growth_config
   movs r2,#15              @ three Kids followed by twelve Young species
 1:ldrh r6,[r1],#2
   cmp r5,r6
+  beq 2f
+  cmp r3,r6
   beq 2f
   subs r2,#1
   bne 1b

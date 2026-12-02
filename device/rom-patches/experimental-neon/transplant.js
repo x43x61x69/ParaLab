@@ -27,11 +27,14 @@ const expectedFields = [24, 38, 24];
 const GROWTH_PAGE = 0x107000, GROWTH_MAGIC = 0x5747524E;
 const GROWTH_PROFILES = {
   gen1: { code: '__NEON_GROWTH_GEN1_B64__', hook: 0x1F594, stack: 0x90, layers: [0x2FF2A, 0x2FF48],
-    food: [0x1F694, [0x11, 0x98, 0xC0, 0x89]], eye: [0x1711A, [0x0F, 0xF0, 0x8B, 0xFE]] },
+    food: [0x1F694, [0x11, 0x98, 0xC0, 0x89]], eye: [0x1711A, [0x0F, 0xF0, 0x8B, 0xFE]],
+    savedEye: [0x89CD8, [0x9D, 0xF7, 0xAC, 0xF8]] },
   jade: { code: '__NEON_GROWTH_JADE_B64__', hook: 0x1F6C8, stack: 0xC0, layers: [0x3126E, 0x3128C],
-    food: [0x1F7F0, [0x0B, 0x98, 0xC0, 0x89]], eye: [0x17226, [0x0F, 0xF0, 0x85, 0xFF]] },
+    food: [0x1F7F0, [0x0B, 0x98, 0xC0, 0x89]], eye: [0x17226, [0x0F, 0xF0, 0x85, 0xFF]],
+    savedEye: [0x8E178, [0x98, 0xF7, 0xDC, 0xFF]] },
   gen3: { code: '__NEON_GROWTH_B64__', hook: 0x2114E, stack: 0xC8, layers: [0x34B22, 0x34B40],
-    food: [0x21278, [0x0B, 0x98, 0xC0, 0x89]], eye: [0x18796, [0x10, 0xF0, 0x4D, 0xFF]] },
+    food: [0x21278, [0x0B, 0x98, 0xC0, 0x89]], eye: [0x18796, [0x10, 0xF0, 0x4D, 0xFF]],
+    savedEye: [0xA14C6, [0x88, 0xF7, 0xB5, 0xF8]] },
 };
 function growthKind(rom) {
   const kind = F.familyOf(C.editionIdOf(rom));
@@ -49,8 +52,9 @@ const CELL_HISTORY_VERSION = CELL_CODE + 0x86, CELL_HISTORY_CURRENT = 1;
 const CELL_SPECIES = CELL_CODE + 0x88, CELL_SPECIES_END = CELL_SPECIES + 86 * 2;
 const CELL_LOOKUP = 0x1BE78, CELL_BASE_TABLE = 0xA3DE2, CELL_SOURCE_TABLE = 0xA5812;
 const CELL_HISTORY_CALLS = [0x4D79A, 0x95B30];
-const GROWTH_VERSION = 6;
+const GROWTH_VERSION = 7;
 const FOOD_ENTRY = GROWTH_PAGE + 0x40, EYE_ENTRY = GROWTH_PAGE + 0xA0, EYE_RANGE = GROWTH_PAGE + 0xE0;
+const SAVED_EYE_ENTRY = GROWTH_PAGE + 0xE4;
 const NATIVE_TEENS = 4, NATIVE_ADULTS = 16, MAX_ADULTS = 33;
 const GROWTH_CONFIG_SIZE = (3 + 3 * NATIVE_TEENS + 3 * NATIVE_ADULTS + 3 + 3 * MAX_ADULTS) * 2;
 const LAYER_INDEX_CODE = [0x00, 0x6C, 0x07, 0x9B, 0xB3, 0xF9, 0x00, 0x30, 0xBD, 0xF9, 0x1A, 0xC0];
@@ -740,7 +744,7 @@ function growthUpdateNeeded(rom) {
 
 function installGrowthHooks(rom, kind, records) {
   const profile = GROWTH_PROFILES[kind];
-  for (const [[at, expected], entry] of [[profile.food, FOOD_ENTRY], [profile.eye, EYE_ENTRY]]) {
+  for (const [[at, expected], entry] of [[profile.food, FOOD_ENTRY], [profile.eye, EYE_ENTRY], [profile.savedEye, SAVED_EYE_ENTRY]]) {
     const hook = growthBranch(at, entry);
     const existing = rom.subarray(at, at + 4);
     if (!same(existing, expected) && !same(existing, hook)) throw new Error('Unexpected Neon growth hook at ' + at.toString(16));

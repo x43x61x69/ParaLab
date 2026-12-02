@@ -1,6 +1,41 @@
 {
   "releases": [
     {
+      "version": "0.3.24",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed a black screen when imported Neon youngsters evolve with inherited eyes.",
+            "zh-Hant": "修正移植的 Neon 幼年角色帶有遺傳眼睛時，進化可能黑畫面的問題。",
+            "zh-Hans": "修正移植的 Neon 幼年角色带有遗传眼睛时，进化可能黑屏的问题。",
+            "de": "Ein schwarzer Bildschirm bei der Entwicklung importierter junger Neon-Charaktere mit vererbten Augen wurde behoben.",
+            "es": "Se corrigió la pantalla negra al evolucionar los personajes jóvenes de Neon importados con ojos heredados.",
+            "fr": "Correction d’un écran noir lors de l’évolution des jeunes personnages Neon importés aux yeux hérités.",
+            "it": "Risolto il problema della schermata nera durante l’evoluzione dei giovani personaggi Neon importati con occhi ereditati.",
+            "ja": "目を受け継いだ移植版ネオンの幼年期キャラクターが進化すると、画面が暗転したままになる不具合を修正しました。",
+            "ko": "눈을 물려받은 이식된 네온 성장기 캐릭터가 진화할 때 검은 화면에서 멈추는 문제를 수정했습니다.",
+            "pt": "Corrigida a tela preta durante a evolução de personagens jovens de Neon importados com olhos herdados."
+          }
+        },
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Restored the hyphens in Tama Files numbers for the added regions.",
+            "zh-Hant": "恢復 Tama Files 中新增區域圖鑑編號的連字號。",
+            "zh-Hans": "恢复 Tama Files 中新增区域图鉴编号的连字符。",
+            "de": "Die Bindestriche in den Tama-Files-Nummern der hinzugefügten Gebiete wurden wiederhergestellt.",
+            "es": "Se restauraron los guiones en los números de Tama Files de las regiones añadidas.",
+            "fr": "Rétablissement des traits d’union dans les numéros de Tama Files pour les régions ajoutées.",
+            "it": "Ripristinati i trattini nei numeri di Tama Files delle regioni aggiunte.",
+            "ja": "追加エリアの「たまファイル」の登録番号にハイフンを復元しました。",
+            "ko": "추가 지역의 Tama Files 도감 번호에 하이픈을 복원했습니다.",
+            "pt": "Restaurados os hífens nos números de Tama Files das regiões adicionadas."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.23",
       "changes": [
         {
