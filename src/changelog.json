@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.27",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Imported Neon Kids and Young now show inherited eyes in the field.",
+            "zh-Hant": "移植的 Neon Kid 與 Young 現在會在原野畫面顯示遺傳的眼睛。",
+            "zh-Hans": "移植的 Neon Kid 与 Young 现在会在原野画面显示遗传的眼睛。",
+            "de": "Importierte Neon-Kids und -Young zeigen auf dem Feld jetzt ihre vererbten Augen.",
+            "es": "Los Kid y Young importados de Neon ahora muestran sus ojos heredados en el campo.",
+            "fr": "Les personnages importés de Neon aux stades Kid et Young affichent désormais leurs yeux hérités sur le terrain.",
+            "it": "I personaggi Neon importati negli stadi Kid e Young ora mostrano gli occhi ereditati sul campo.",
+            "ja": "移植したネオンの Kid と Young が、フィールドでも受け継いだ目を表示するようになりました。",
+            "ko": "이식된 네온 Kid와 Young이 필드에서도 물려받은 눈을 표시합니다.",
+            "pt": "Personagens Neon importados nos estágios Kid e Young agora exibem os olhos herdados no campo."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.24",
       "changes": [
         {

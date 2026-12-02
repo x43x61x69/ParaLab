@@ -11,7 +11,7 @@
 .global neon_growth_header
 neon_growth_header:
   .word 0x5747524E             @ NRGW
-  .word 7                      @ reuse the corrected eye part when rebuilding appearance
+  .word 8                      @ preserve inherited eyes in imported field animations
   .word neon_growth_hook - neon_growth_header
   .word neon_growth_config - neon_growth_header
 
@@ -71,8 +71,8 @@ neon_food_hook:
 .ltorg
 #endif
 
-/* Keep the original eye layer when drawing an imported youngster's own
- * field animation. Shared animations use the resident eye sprites. */
+/* Use the original eye layer for an imported youngster's own field
+ * animation only when the saved eyes belong to that body. */
 .org 0x90
 .thumb_func
 neon_field_eye_hook:
@@ -85,6 +85,14 @@ neon_field_eye_hook:
   ldr r0,neon_eye_range
   cmp r12,r0,lsr #16
   bhs neon_cached_eye
+  ldr r0,[sp]
+  ldr r0,[r0]
+  cbz r0,neon_default_eye
+  ldrh r12,[r0,#0xe]        @ eye species in cached appearance
+  ldrh.w r0,[r0,#0x10a]    @ body species in cached appearance
+  cmp r0,r12
+  bne neon_cached_eye
+neon_default_eye:
   pop {r0}
   ldr r12,=GROWTH_DEFAULT_EYE
   bx r12
