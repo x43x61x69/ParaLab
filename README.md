@@ -4,37 +4,48 @@
 
 # ParaLab
 
-ParaLab is a browser-based ROM and save editor for **Tamagotchi Paradise** and **My Lab**. It processes ROMs, saves, and device keys locally in your browser.
+An offline ROM Lab for **Tamagotchi Paradise** and **My Lab**. Explore characters and sprites, edit a copy of your ROM, back up saves, and prepare device updates or experimental My Lab firmware for Paradise hardware. ROMs, saves, and device keys are processed locally in your browser.
 
-[Open ParaLab](https://x43x61x69.github.io/ParaLab/) · [Guide](https://x43x61x69.github.io/ParaLab/#guide-demos) · [Change Log](https://x43x61x69.github.io/ParaLab/#changelog) · [Report an issue](https://github.com/x43x61x69/ParaLab/issues)
+**Open ParaLab in your browser:** [https://x43x61x69.github.io/ParaLab/](https://x43x61x69.github.io/ParaLab/)
 
-## Quick start
+[Report a problem](https://github.com/x43x61x69/ParaLab/issues) · [Guide](https://x43x61x69.github.io/ParaLab/#guide-demos) · [Change Log](https://x43x61x69.github.io/ParaLab/#changelog)
 
-1. Choose **Open ROM** in ParaLab and select a dump from your own device. To back up a connected device, use **Device Console → Read ROM**.
-2. Edit in **Workspace**, then choose **Save As** to export a new ROM.
+## Quick Start
+
+1. In **Workspace**, choose **Open ROM** and select a dump from your own Paradise or My Lab. If you need a backup first, use **Device Console → Read ROM**.
+2. Browse or edit the ROM, then choose **Save As** to export a copy.
 3. Before writing to a device, back up its ROM and saves, check the UART wiring, and keep the device powered throughout the write.
 
-For an offline copy, run `node build.js` with Node.js in the repository root and open `dist/ParaLab.html`.
+To use ParaLab offline, run `node build.js` from the repository root and open `dist/ParaLab.html`. [Build instructions and source layout](docs/BUILD.md)
 
-## What you can do
+## Workspace
 
-| Tool | Common tasks |
+| Tool | What you can do |
 | --- | --- |
-| **Workspace** | Edit characters, sprites, names, Lab Items, and on-device menus. Translate supported ROMs to Traditional Chinese. |
-| **Save Editor** | Open, edit, and back up saves. |
-| **Device Console** | Read and write ROMs or saves over USB–UART, launch Playdates, and send gifts or Lab Items. |
-| **My Lab** | Prepare a stock microSD update or open **Experimental → Porting** to adapt supported My Lab firmware for Paradise hardware. |
-| **Lab & Shop Codes** | Search Paradise Lab Sticker Codes and Shop Codes. |
+| 🎨 [**Characters · All Sprites**](docs/WORKSPACE.md) | Browse sprites and exchange PNG sheets as ZIP files. |
+| 🎁 [**Lab Items**](docs/LAB_ITEM_GUIDE.md) | Browse, edit, or add Lab Items to your ROM. |
+| 🛠️ [**Menu · Garden · Field**](docs/WORKSPACE.md#menu-garden-and-fields) | Prepare on-device menu changes, edit My Lab Garden characters, or use Paradise field tools. |
+| 💾 [**Names · Saves**](docs/WORKSPACE.md#save-editor-and-older-backup-formats) | Edit names, back up saves, or open the Save Editor. |
+| 🌐 [**Translate**](docs/WORKSPACE.md#translate-rom-text) | Convert supported ROM text to Traditional Chinese. |
+| 💿 [**Update File**](docs/MY_LAB_UPDATES.md) | Prepare a My Lab microSD update, install the Menu, or update Flash Tool. |
+| 🔀 [**Experimental → Porting**](docs/MY_LAB_PORTING_GUIDE.md) | Adapt supported My Lab firmware to Paradise hardware. |
 
-To connect two devices over the internet, open [Remote Connection](https://x43x61x69.github.io/ParaLab/#remote-connection).
+## Device Console
+
+| Tool | What you can do |
+| --- | --- |
+| 🔌 [**ROM Transfer · Save Backup & Restore**](docs/DEVICE_CONSOLE.md) | Read or write ROMs and saves over USB–UART, manage Lab Items, or set the device clock. |
+| 🤝 [**Playdate · Remote Connection**](docs/DEVICE_CONSOLE.md#remote-connection) | Set up a visit or connect two devices over the internet. |
+| 🎁 [**Send Gift · Send Lab Item**](docs/DEVICE_CONSOLE.md#send-a-gift) | Send a Paradise gift or [edit and send a Lab Item](docs/LAB_ITEM_GUIDE.md). |
 
 <a id="paralab-link"></a>
 
-## ParaLink
+## More Guides
 
-The companion USB–UART bridge supports the H717 and K191 models. Open **ParaLink** in the web app for wiring and updates. [ParaLink source and build instructions](https://github.com/x43x61x69/ParaLab-Link)
+- 🔌 [**ParaLink**](docs/DEVICE_CONSOLE.md#paralink) — H717 and K191 devices, wiring, and USB updates.
+- 🔎 [**Lab & Shop Codes**](docs/WORKSPACE.md#lab-codes) — Paradise Lab Sticker Codes and Shop Codes.
 
-## Credits and licenses
+## Credits and Licenses
 
 | Contribution | Attribution |
 | --- | --- |
