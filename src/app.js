@@ -219,6 +219,7 @@ const T = {
     'Choose an edition 1–6 Paradise ROM and a Neon Planets ROM': 'Choose an edition 1–6 {editionParadise} ROM and a {editionNeon} ROM',
     'Neon Planets save layout does not match this firmware': '{editionNeon} save layout does not match this firmware',
     'Neon Planets appearance routine does not match this firmware': '{editionNeon} appearance routine does not match this firmware',
+    appearanceFirmwareRequired: 'This device needs the appearance patch to keep these edits. Apply the edits to a full ROM and write that ROM, or install the ParaLab Tama Editor before writing the save.',
     'Neon Planets item save layout does not match this firmware': '{editionNeon} item save layout does not match this firmware',
     'Neon Planets launcher requires the settings ring': '{editionNeon} launcher requires the settings ring',
     'use the Neon Planets menu tools': 'use the {editionNeon} menu tools',
@@ -2113,7 +2114,7 @@ async function openRomWorkspace(buf, filename, stayOnDevice) {
         state.feldStale = re.some((v, i) => v !== buf[i]);
       } catch (e) { state.feldStale = false; }
       else try {
-        const embOld = { stub: fe.stub, oldStub: E.embedded() && E.embedded().stub };
+        const embOld = { stub: fe.stub, oldStub: E.embedded() && E.embedded().stub, preserveAppearance: true };
         const fa = F.feldApps(buf, fe.stub), low = fa.apps.length ? Math.min(...fa.apps.map((a) => a.src - 0x10000000 + 0x11000)) : 0;
         const dl = f.version >= 7 ? (buf[f.off + 0x334] | buf[f.off + 0x335] << 8 | buf[f.off + 0x336] << 16 | buf[f.off + 0x337] << 24) >>> 0 : 0, dlo = dl ? dl - 0x10000000 + 0x11000 : 0;
         const re = F.feldApply(F.feldStrip(buf, embOld, E), { fields: state.feld, bag: state.bag, tama: !neonRom() && state.tama, neonTama: neonRom() && state.tama, autopilot: state.autopilot, infiniteFuel: state.infiniteFuel, keepAwake: state.keepAwake, singleSlotToys: state.singleSlotToys, ...gameplayPatchOptions(), appsOnly: state.appsOnly, paralabShortcut: state.paralabShortcut, gplay: state.gplay, saves: state.saves, launch: state.launch, apps: fa.apps, name0: fa.name0, appsLow: low, dl, mainSrc: fa.mainSrc, auto: fa.auto, fieldNames: fieldTexts(buf).map((x) => x.name) }, F.feldSlots(buf, fe.stub), { feld: fe.feld, stub: fe.stub }, E);
@@ -5047,7 +5048,7 @@ async function composeBaseRom(deferResidentBanks = false) {
   }
   // 1.6.8: names of fields, Tamas and items (text tables)
   if (state.texts && state.texts.size) { try { rom = C.textApply(rom, state.texts); } catch (e) { toast(t('tooBig', { e: em(e) }), true); return null; } }
-  if (fe) rom = F.feldStrip(rom, { stub: fe.stub, oldStub: E.embedded() && E.embedded().stub }, E);
+  if (fe) rom = F.feldStrip(rom, { stub: fe.stub, oldStub: E.embedded() && E.embedded().stub, preserveAppearance: true }, E);
   // Emulator instead of installed DOOM: remove DOOM completely first (program part, WAD), then install the emulator
   // test5: a further T18Emu that stays where it is (start device) has blocks in the area the main program's removal
   // empties (0x830000..0xD48000): they are put back; a new main program must not take them
@@ -11144,22 +11145,27 @@ $('fileMyLabSave').onchange = async (e) => {
   await devWriteTask(() => writeMyLabDeviceSave(d, save, () => dv.cancel));
 };
 $('fileSave').onchange = async (e) => {
-  const f = e.target.files[0]; if (!f || !dv.d) return;
+  const f = e.target.files[0], device = dv.d;
+  if (!f || !device || dv.run) return;
   let save;
   try { save = SV.paraDecode(new Uint8Array(await f.arrayBuffer())); } catch (err) { toast(em(err), true); return; }
-  const device = dv.d, ed = device.info.edition;
+  if (dv.d !== device || dv.run) return;
+  const ed = device.info.edition;
   let extra;
   try { extra = await connectedResidentRanges(device); }
   catch (err) { devRender(t('devErr', { e: em(err) })); return; }
-  if (dv.d !== device) return;
+  if (dv.d !== device || dv.run) return;
   const chk = SV.paraCheck(save, ed, extra);
   if (extra.length && !chk.complete) chk.errors.push({ code: 'saveIncomplete' });
   if (chk.errors.length) { devRender(() => t('devErr', { e: chk.errors.map(saveMsg).join(listSeparator()) })); return; }
+  try { await checkParadiseAppearanceWrite(device, chk.pages); }
+  catch (err) { devRender(t('devErr', { e: em(err) })); return; }
+  if (dv.d !== device || dv.run) return;
   const warn = chk.warnings.map(saveMsg).join('\n');
   if (g_slotIn !== 'live') { slotWrite(save, chk, +g_slotIn, warn); return; }
-  if (!await confirmFlashOperation(t('devSaveSure', { ed: connectedEdition(dv.d) }) + (warn ? '\n\n' + warn : ''))) return;
+  if (!await confirmFlashOperation(t('devSaveSure', { ed: connectedEdition(device) }) + (warn ? '\n\n' + warn : '')) || dv.d !== device || dv.run) return;
   devWriteTask(async () => {
-    const d = dv.d;
+    const d = device;
     let img = new Uint8Array(0x1000000).fill(0xFF);
     for (const [p, data] of chk.pages) img.set(data, p);
     if (extra.length && !chk.supplemental) img = RB.migrateSave(img, ed === 4 ? 2 : 1);
@@ -11210,7 +11216,7 @@ async function readSlotTarget(d, view, f, slot) {
 
 /* 1.6.8: a save into a slot of the menu on the device (packed like the menu does it, header page last) */
 async function slotWrite(save, chk, i, warn) {
-  const ss = paraSlots(), rom = state.ctx.rom, ed = dv.d.info.edition;
+  const ss = paraSlots(), rom = state.ctx.rom, device = dv.d, ed = device.info.edition;
   if (!ss) return;
   if ((ss.f.flags & F.F_NEON_SAVES) && !chk.complete) {
     devRender(t('devErr', { e: t('neonSaveFull') })); return;
@@ -11219,9 +11225,9 @@ async function slotWrite(save, chk, i, warn) {
     const set = chk.pages.get(0xEFE000), fi = F.fieldOfSettings(rom, set);
     if (fi !== i) { devRender(t('devErr', { e: t('slotField', { a: fieldName(rom, F.fieldNames(rom)[fi]) || '?', b: slotLabel(ss, i) }) })); return; }
   }
-  if (!await confirmFlashOperation(t('slotSure', { n: slotLabel(ss, i) }) + (warn ? '\n\n' + warn : ''))) return;
+  if (!await confirmFlashOperation(t('slotSure', { n: slotLabel(ss, i) }) + (warn ? '\n\n' + warn : '')) || dv.d !== device || dv.run) return;
   devWriteTask(async () => {
-    const d = dv.d, f = ss.f, [a, b] = SV.region(ed);
+    const d = device, f = ss.f, [a, b] = SV.region(ed);
     await checkSlotGeometry(d, rom, f);
     const img = new Uint8Array(0x1000000).fill(0xFF);
     if (f.flags & F.F_NEON_SAVES) {

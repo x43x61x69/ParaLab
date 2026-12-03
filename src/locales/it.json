@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "Questo dispositivo richiede la patch dell’aspetto per conservare le modifiche. Scrivi la ROM completa modificata oppure installa l’editor Tama di ParaLab prima di scrivere il salvataggio.",
   "connectionEstablished": "Connesso",
   "connectionToolActive": "In uso",
   "connectionToolRescue": "Ripristino",

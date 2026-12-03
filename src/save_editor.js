@@ -151,7 +151,8 @@ function saveEditorGeometry(source, session) {
     infiniteFuel: !!(options & F.CARE_FUEL_PATCH), itemLimits: context?.itemLimits, catalog: context?.saveEditorItems,
     awake: !!(menu?.flags & F.F_KEEP_AWAKE),
     planetTravel: ed === 8 && !!(menu?.flags & F.F_NEON_TRAVEL),
-    appearance: SV.paradiseEditorAppearance(ed, rom), characters: context?.saveEditorCharacters, roster: session.roster,
+    appearance: SV.paradiseEditorAppearance(ed, rom) && !!F.appearancePatchStatus(ed, rom),
+    characters: context?.saveEditorCharacters, roster: session.roster,
   };
 }
 function saveEditorGuess(save) {
@@ -1109,6 +1110,8 @@ async function readSaveEditorDeviceSource(device, showProgress = false) {
     const rom = new Uint8Array(0x1000000).fill(255);
     const ranges = [[0x90000, 0x110000], [SV.idPage(edition), SV.idPage(edition) + EDITOR_PAGE],
       [SV.SET_A, SV.SET_B + EDITOR_PAGE], [0x11000, 0x12000]];
+    const appearancePage = F.appearancePatchPage(edition);
+    if (appearancePage !== null) ranges.push([appearancePage, appearancePage + EDITOR_PAGE]);
     await saveEditorReadRanges(device, ranges, (a, _, data) => rom.set(data, a),
       (done, total) => showProgress ? saveEditorDeviceProgress('prepare', done, total) : devProg('read', done, total));
     if (showProgress) saveEditorDeviceProgress('prepare');
@@ -1241,7 +1244,8 @@ function saveEditorApplyWorkspace() {
     }
   } else {
     if (state.ctx !== source.context || state.ctx.rom !== source.rom) throw new Error(t('The source save changed. Read it again.'));
-    const out = new Uint8Array(source.rom);
+    const out = new Uint8Array(SV.paradiseAppearancePending(next.pages, source.edition)
+      ? F.installAppearancePatch(source.rom) : source.rom);
     if (session.slot === EDITOR_LIVE) {
       for (const [at, page] of next.pages) if (page !== session.baseline.pages.get(at)) out.set(page, at);
     } else {
@@ -1264,6 +1268,13 @@ function saveEditorApplyWorkspace() {
 }
 function saveEditorChangedBytes(a, b) {
   return !a || !b || a.length !== b.length || !a.every((byte, i) => byte === b[i]);
+}
+async function checkParadiseAppearanceWrite(device, pages) {
+  const ed = device.info.edition;
+  if (!SV.paradiseAppearancePending(pages, ed)) return;
+  const at = F.appearancePatchPage(ed);
+  if (at === null || F.appearancePatchStatus(ed, await device.read(at, EDITOR_PAGE), at) !== 'patched')
+    throw new Error(t('appearanceFirmwareRequired'));
 }
 async function saveEditorCompare(d, expected) {
   for (const [at, page] of expected) {
@@ -1324,6 +1335,7 @@ async function saveEditorPlanDevice(session, next, device, destination) {
     const ed = device.info.edition, extra = await connectedResidentRanges(device), checked = SV.paraCheck(next, ed, extra);
     if (checked.errors.length || (extra.length && (!checked.supplemental || !checked.complete)))
       throw new Error(checked.errors.length ? checked.errors.map(saveMsg).join(listSeparator()) : t('fl_saveIncomplete'));
+    await checkParadiseAppearanceWrite(device, checked.pages);
     if (slot !== EDITOR_LIVE) {
       const fresh = await readSaveEditorDeviceSource(device), f = fresh.slots?.f;
       if (!f || fresh.slots.live === slot || fresh.edition !== destination.source.edition) throw new Error(t('slotDevOther'));

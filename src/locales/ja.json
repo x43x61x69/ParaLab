@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "外見の変更を保持するには、このデバイスに外見パッチが必要です。変更を適用した完全なROMを書き込むか、ParaLabのたまごっちエディターを入れてからセーブを書き込んでください。",
   "connectionEstablished": "接続済み",
   "connectionToolActive": "使用中",
   "connectionToolRescue": "復旧用",

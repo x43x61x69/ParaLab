@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "Este dispositivo necesita el parche de apariencia para conservar los cambios. Escribe la ROM completa con los cambios o instala el editor de Tama de ParaLab antes de escribir la partida.",
   "connectionEstablished": "Conectado",
   "connectionToolActive": "En uso",
   "connectionToolRescue": "Rescate",

@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "Dieses Gerät benötigt den Aussehen-Patch, um die Änderungen zu behalten. Schreibe das vollständige ROM mit den Änderungen oder installiere vor dem Schreiben des Spielstands den ParaLab-Tama-Editor.",
   "connectionEstablished": "Verbunden",
   "connectionToolActive": "In Verwendung",
   "connectionToolRescue": "Rettung",

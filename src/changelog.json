@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.29",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Paradise ROM exports now preserve Save Editor appearance changes, and save-only writes check that the device can keep those changes.",
+            "zh-Hant": "Paradise 完整 ROM 匯出會保留存檔編輯器的外觀變更。僅寫入存檔時，會先確認裝置能保留這些變更。",
+            "zh-Hans": "Paradise 完整 ROM 导出会保留存档编辑器的外观更改。仅写入存档时，会先确认设备能保留这些更改。",
+            "ja": "Paradiseの完全なROMを書き出すとセーブエディターの外見変更が保持されます。セーブのみを書き込む際は、デバイスが変更を保持できるか確認します。",
+            "ko": "Paradise 전체 ROM을 내보낼 때 저장 편집기의 외형 변경이 유지되며, 저장 데이터만 쓸 때는 기기가 외형을 유지할 수 있는지 확인합니다.",
+            "de": "Paradise-ROM-Exporte behalten die Änderungen am Aussehen aus dem Spielstand-Editor. Beim Schreiben eines Spielstands wird die Gerätekompatibilität geprüft.",
+            "es": "Las ROM exportadas de Paradise conservan los cambios de apariencia del editor de partidas. Al escribir solo una partida, se comprueba si el dispositivo puede conservarlos.",
+            "fr": "L’export d’une ROM Paradise conserve les modifications d’apparence de l’éditeur de sauvegarde. Lors d’une écriture de sauvegarde seule, la compatibilité de l’appareil est vérifiée.",
+            "it": "Le ROM Paradise esportate mantengono le modifiche all’aspetto dell’editor dei salvataggi. La scrittura del solo salvataggio verifica che il dispositivo le supporti.",
+            "pt": "A exportação da ROM de Paradise mantém as alterações de aparência feitas no editor de salvamentos. Ao gravar apenas o salvamento, o dispositivo é verificado."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.28",
       "changes": [
         {

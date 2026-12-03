@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "이 기기에서 외형 변경을 유지하려면 외형 패치가 필요합니다. 변경을 적용한 전체 ROM을 쓰거나, ParaLab 타마 편집기를 설치한 뒤 저장 데이터를 쓰세요.",
   "connectionEstablished": "연결됨",
   "connectionToolActive": "사용 중",
   "connectionToolRescue": "복구용",

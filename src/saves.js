@@ -488,6 +488,12 @@ function editorLayoutConfig(save, config) {
   if (kind === 'jade') return { ids: [0, 1, 2, 4], split: true };
   return null;
 }
+const APPEARANCE_PENDING = 0xFF000000;
+function paradiseAppearancePending(pages, edition) {
+  const layout = EDITOR_LAYOUTS[family(edition)];
+  const record = layout && pages.get(layout.active);
+  return record?.length === PAGE && u32(record, 0x10C) === APPEARANCE_PENDING;
+}
 function paradiseEditorAppearance(edition, rom) {
   const layout = EDITOR_LAYOUTS[family(edition)];
   return !!rom && u32(rom, layout.table) === 0x60000000 + layout.active;
@@ -576,11 +582,11 @@ function paradiseEditorSet(save, changes, config) {
       throw new Error('Choose a valid option.');
     if (color !== 31) editorNumber(color, 15);
     const source = pages.get(layout.active);
-    if (source?.length !== PAGE || (neon && u32(source, 0x10C) !== 0xFF000000 &&
+    if (source?.length !== PAGE || (neon && u32(source, 0x10C) !== APPEARANCE_PENDING &&
         (u16(source, 0x10A) !== info.id || (u32(source, 0) + u32(source, 4)) >>> 0)))
       throw new Error('Invalid Appearance');
     const record = Uint8Array.from(source);
-    w32(record, 0x10C, 0xFF000000);
+    w32(record, 0x10C, APPEARANCE_PENDING);
     pages.set(layout.active, record);
     page[at + 4] = body & 255; page[at + 5] = body >> 8;
     page[at + 6] = eyes & 255; page[at + 7] = eyes >> 8;
@@ -881,6 +887,6 @@ function t7SaveIn(img, save, base = 0xC0000) {
 }
 
 root.ParaLabSaves = { paraPet, paraPetSet, neonSaveLayout, neonSettings, neonProgress, neonProgressSet, paraClear, paraWrite, t7SaveOut, t7SaveIn, t7SaveCheck, T7_EE, idPage, region, residentRanges, paraRanges, family, settingsOk, sealSettings, crc16arc, paraFromImage, paraEncode, paraDecode, paraCheck, paraClock, emuCfg, emuGuestAsync, lzGoneApply, KINDS, NEON_SETTINGS, NEON_GENERATION, SET_A, SET_B,
-  gameClock, changeGameClock, paradiseClockPage, planParadiseClock, paradiseEditorInfo, paradiseEditorSet, paradiseEditorAppearance, paradiseEditorDefaultConfig: editorLayoutConfig };
+  gameClock, changeGameClock, paradiseClockPage, planParadiseClock, paradiseEditorInfo, paradiseEditorSet, paradiseEditorAppearance, paradiseAppearancePending, paradiseEditorDefaultConfig: editorLayoutConfig };
 if (typeof module !== 'undefined') module.exports = root.ParaLabSaves;
 })(typeof window !== 'undefined' ? window : globalThis);

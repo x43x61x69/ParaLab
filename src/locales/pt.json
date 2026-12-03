@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "Este dispositivo precisa da correção de aparência para manter as alterações. Grave a ROM completa com as alterações ou instale o Editor de Tama do ParaLab antes de gravar o salvamento.",
   "connectionEstablished": "Ligado",
   "connectionToolActive": "Em utilização",
   "connectionToolRescue": "Recuperação",

@@ -1378,18 +1378,38 @@ function assetEnd(rom) { return 0x111000 + 16 + u32(rom, 0x111000 + 8); }
 // generation and color for Paramix's pending marker (0xFF000000 in record zero's length).
 // The original native generator and its subsequent flag clearing stay in place.
 const APPEARANCE_REBUILD = [
-  [0x41E84, '41f69c30c1f60000b0f805000009c007e8b1ffe740f6a031c1f60001b1f80401a1f806010120a1f80e0191f8190140f01f0081f81901', '41f69c31', 'de02', 'f861'],
-  [0x43E8C, '41f69c30c1f60000b0f805000009c007e8b1ffe740f6a031c1f60001b1f80801a1f80a010120a1f8120191f81d0140f01f0081f81d01', '41f69c31', 'de02', 'f461'],
-  [0x48A50, '41f6e430c1f60000b0f805000009c007e8b1ffe740f6e831c1f60001b1f81401a1f816010120a1f81e0191f8290140f01f0081f82901', '41f6e431', 'dc02', 'e861'],
-  [0x4902C, '41f29020c1f60000b0f805000009c007e8b1ffe740f29421c1f60001b1f81401a1f816010120a1f81e0191f8290140f01f0081f82901', '41f29021', 'e402', 'e861'],
-].map(([off, stock, flag, record, delta]) => {
+  ['gen1', 0x41E84, '41f69c30c1f60000b0f805000009c007e8b1ffe740f6a031c1f60001b1f80401a1f806010120a1f80e0191f8190140f01f0081f81901', '41f69c31', 'de02', 'f861'],
+  ['jade', 0x43E8C, '41f69c30c1f60000b0f805000009c007e8b1ffe740f6a031c1f60001b1f80801a1f80a010120a1f8120191f81d0140f01f0081f81d01', '41f69c31', 'de02', 'f461'],
+  ['gen3', 0x48A50, '41f6e430c1f60000b0f805000009c007e8b1ffe740f6e831c1f60001b1f81401a1f816010120a1f81e0191f8290140f01f0081f82901', '41f6e431', 'dc02', 'e861'],
+  ['neon', 0x4902C, '41f29020c1f60000b0f805000009c007e8b1ffe740f29421c1f60001b1f81401a1f816010120a1f81e0191f8290140f01f0081f82901', '41f29021', 'e402', 'e861'],
+].map(([family, off, stock, flag, record, delta]) => {
   const bytes = (hex) => Uint8Array.from(hex.match(/../g), (b) => parseInt(b, 16));
   // Test the original rebuild flag, then the pending marker. On an ordinary
   // rebuild, copy body to eyes, set breeding generation to 1 and use the default color.
   const patched = bytes(flag + 'c1f600014879c0061fd54ef20c12c6f2' + record +
     '1268b2f17f4f0bd0a1f6' + delta + '0888488001204881487d40f01f00487500bf00bf');
-  return { off, stock: bytes(stock), patched };
+  return { family, off, stock: bytes(stock), patched };
 });
+function appearancePatchPage(edition) {
+  const profile = APPEARANCE_REBUILD.find(entry => entry.family === familyOf(edition));
+  return profile ? profile.off & ~0xFFF : null;
+}
+function appearancePatchStatus(edition, rom, start = 0) {
+  const profile = APPEARANCE_REBUILD.find(entry => entry.family === familyOf(edition));
+  if (!profile) return null;
+  const at = profile.off - start;
+  if (profile.patched.every((byte, i) => rom[at + i] === byte)) return 'patched';
+  if (profile.stock.every((byte, i) => rom[at + i] === byte)) return 'stock';
+  return null;
+}
+function installAppearancePatch(rom) {
+  const id = feldId(rom), status = appearancePatchStatus(id, rom);
+  if (status === 'patched') return rom;
+  if (status !== 'stock' || (id === 8 && !neonAppearance(rom))) throw new Error('Invalid Appearance');
+  const out = new Uint8Array(rom);
+  appearanceRebuild(out, true);
+  return out;
+}
 function neonAppearance(rom) {
   const table = 0xAE954;
   if (feldId(rom) !== 8 || u32(rom, table) !== 0x60E4E000 ||
@@ -1419,7 +1439,7 @@ function feldStrip(rom, emb, E) {
   const f = feldFind(out, emb.stub);
   if (!f) return out;
   if (Six) Six.sixBookStrip(out, f.stubOff);
-  appearanceRebuild(out, false);
+  if (!emb.preserveAppearance) appearanceRebuild(out, false);
   careStrip(out, f.stubOff);
   if (f.flags & F_KEEP_AWAKE) keepAwakePatch(out, f.stubOff, edition(out)?.profile.name, true);
   if ((f.flags & F_SINGLE_SLOT_TOYS) && !singleSlotToysPatch(out, f.stubOff, edition(out)?.profile.name, true))
@@ -1967,7 +1987,7 @@ function embedded() {
 }
 
 function emuType(rom) { const m = u32(rom, APP_OFF + 0x140); return m === 0x37584D50 ? 't7' : m === 0x38584D50 ? 't18' : m === 0x31584D50 ? 'v1' : m === PMXC && appKind(rom) === 2 ? 'tama' : ''; }
-root.ParaLabFeld = { F_KEEP_AWAKE, F_NEON_TRAVEL, F_SINGLE_SLOT_TOYS, F_EGG_HUNT, F_POINTS_LOCK, gameplayPatchSupport, keepAwakeSupport, singleSlotToysSupport, poolCount, slotRanges, sixPoolTail, F_RING, F_RESIDENT_BANKS, F_NO_SHORTCUT, F_APPS, F_NEON_EDIT, F_NEON_TAMA, F_NEON_SAVES, CARE_AUTOPILOT_PATCH, CARE_FUEL_PATCH, careOptions, careSupport, neonSlotRange, neonActive, neonSwitchPending, neonAppearance, neonBagLayout, languagePatchPages, F_GPLAY, GPLAY, CLEAN_ROM, F_CLEAN, CLOCK_SEC, cleanReserved, cleanInfo, cleanBase, cleanApply, isClean, saveSlots, fieldOfSettings, lzPack, lzUnpack, slotPages, slotExportPages, slotBuild, poolUsed, slotParse, FIELD_TEXT, characters, saveEditorRoster, F_TAMA, F_SAVES, F_LAUNCH, isLaunch, launchRestore, emuType, familyOf, isSix, slotAddr, slotReadAsync, slotPlace, poolAddr, textTabelle, zeichenkette, edition, feldId, canFields, fieldNames, fieldNow, feldFind, feldSlots, feldStrip, feldApply, feldApps, appKind, itemCatalog, embedded, NAMES, F_FIELDS, F_BAG };
+root.ParaLabFeld = { appearancePatchPage, appearancePatchStatus, installAppearancePatch, F_KEEP_AWAKE, F_NEON_TRAVEL, F_SINGLE_SLOT_TOYS, F_EGG_HUNT, F_POINTS_LOCK, gameplayPatchSupport, keepAwakeSupport, singleSlotToysSupport, poolCount, slotRanges, sixPoolTail, F_RING, F_RESIDENT_BANKS, F_NO_SHORTCUT, F_APPS, F_NEON_EDIT, F_NEON_TAMA, F_NEON_SAVES, CARE_AUTOPILOT_PATCH, CARE_FUEL_PATCH, careOptions, careSupport, neonSlotRange, neonActive, neonSwitchPending, neonAppearance, neonBagLayout, languagePatchPages, F_GPLAY, GPLAY, CLEAN_ROM, F_CLEAN, CLOCK_SEC, cleanReserved, cleanInfo, cleanBase, cleanApply, isClean, saveSlots, fieldOfSettings, lzPack, lzUnpack, slotPages, slotExportPages, slotBuild, poolUsed, slotParse, FIELD_TEXT, characters, saveEditorRoster, F_TAMA, F_SAVES, F_LAUNCH, isLaunch, launchRestore, emuType, familyOf, isSix, slotAddr, slotReadAsync, slotPlace, poolAddr, textTabelle, zeichenkette, edition, feldId, canFields, fieldNames, fieldNow, feldFind, feldSlots, feldStrip, feldApply, feldApps, appKind, itemCatalog, embedded, NAMES, F_FIELDS, F_BAG };
 if (typeof module !== 'undefined') module.exports = root.ParaLabFeld;
 root.ParaLabFeld.menuPayload = menuPayload;
 root.ParaLabFeld.menuVersion = menuVersion;

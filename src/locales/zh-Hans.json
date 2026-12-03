@@ -1,4 +1,5 @@
 {
+  "appearanceFirmwareRequired": "这台设备需要外观补丁才能保留编辑结果。请将外观变更应用到完整 ROM 后再写入，或先安装 ParaLab 塔麻歌子编辑器，再写入存档。",
   "Room": "房间",
   "Connection Status": "连接状态",
   "Expires at {time}.": "有效至 {time}。",
