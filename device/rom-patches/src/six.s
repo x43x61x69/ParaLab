@@ -183,7 +183,38 @@ w_child: .word 0, 0, 0            @ original list, alternative list, stack offse
 .org 0x1e0
   .word six_tab_r0, six_tab_r1, six_bg, six_child, six_pmap, six_tab_r2
 .org 0x200
-t_bg:        .space 0x140         @ alternative background table
+t_bg:        .space 0xC0          @ 3 fields x 32 background entries
+.org 0x2C0
+.thumb_func
+six_partner_line:
+  ldr r2,=0x18001AE8
+  ldrb r2,[r2]
+  cbz r2,1f
+  ldr r2,=0x18000DD7
+  ldrb r2,[r2]
+  cmp r2,#2
+  bhi 1f
+  str r2,[sp,#0x128]
+  lsls r0,r2,#4
+  addw r0,r0,#4018
+  bx lr
+1:ldrh r0,[r0,r1,lsl #1]
+  bx lr
+.org 0x2E0
+.thumb_func
+six_partner_animation:
+  ldr r1,=0x18001AE8
+  ldrb r1,[r1]
+  cbz r1,1f
+  movs r0,#96
+  strh.w r0,[sp,#0xF8]
+  ldr r0,six_partner_imported_anim
+  bx lr
+1:ldr r0,six_partner_native_anim
+  bx lr
+.ltorg
+.org 0x300
+  .space 0x40                     @ field intro data
 t_child:     .space 8             @ 0x340 alternative child list
 t_child_o:   .space 8             @ 0x348 original child list (when it is built from code)
 .org 0x350
@@ -217,7 +248,60 @@ six_weather_field:
 .ltorg
 .org 0x380
 t_sites:     .space 0x180         @ up to 31 sites x 12 bytes, ends with 0
-t_more:      .space 0x1E0         @ 0x500: more alternative tables
+t_more:      .space 0x160         @ 0x500: more alternative tables
+.org 0x660
+.thumb_func
+six_preview_bank:
+  push {r3-r7,lr}
+  mov r6,r0
+  mov r7,r1
+  ldr r4,=_start
+  ldr r4,[r4,#8]
+  ldrb r5,[r4]                @ set before
+  movs r2,#0
+  push {r2,r3}                @ whether the live settings were swapped
+  ldr r3,=w_fm
+  ldr r0,[r3]
+  ldr r0,[r0]                 @ object
+  ldrb r2,[r3,#0x16]
+  ldrb r2,[r0,r2]
+  ldrb r1,[r3,#0x18]
+  cmp r2,r1
+  bne 1f
+  ldrb r2,[r3,#0x15]
+  ldrsb r1,[r0,r2]            @ index
+  add r1,r1,r3
+  ldrb r1,[r1,#0x1C]
+  lsrs r1,r1,#7
+  cmp r1,r5
+  beq 1f
+  ldr r3,=_start
+  ldr r2,[r3,#32]
+  tst r2,#8
+  beq 2f
+  bl dna_init
+  bl dna_swap
+  movs r2,#1
+  str r2,[sp]
+2:
+  strb r1,[r4]
+1:mov r0,r6
+  mov r1,r7
+  ldr r3,=w_fm
+  ldr r3,[r3,#0x10]
+  blx r3
+  strb r5,[r4]
+  pop {r2,r3}
+  cbz r2,2f
+  bl dna_swap
+2:
+  pop {r3-r7,pc}
+.ltorg
+.org 0x6C4
+six_partner_imported_anim: .word 0x00500040
+six_partner_native_anim: .word 0x00950084
+.org 0x6D4
+  .ascii "FTOY"
 .org 0x6E0
 @ The time-out animation has its own table, separate from the game's intro.
 .thumb_func
@@ -411,33 +495,34 @@ fm_get:
 @ the other set loads with that set, then the set goes back.
 .thumb_func
 six_fprev:
-  push {r3-r7,lr}
-  mov r6,r0
-  mov r7,r1
-  ldr r4,=_start
-  ldr r4,[r4,#8]
-  ldrb r5,[r4]                @ set before
-  ldr r3,=w_fm
-  ldr r0,[r3]
-  ldr r0,[r0]                 @ object
-  ldrb r2,[r3,#0x16]
-  ldrb r2,[r0,r2]
-  ldrb r1,[r3,#0x18]
-  cmp r2,r1
-  bne 1f
-  ldrb r2,[r3,#0x15]
-  ldrsb r1,[r0,r2]            @ index
-  add r1,r1,r3
-  ldrb r1,[r1,#0x1C]
-  lsrs r1,r1,#7
-  strb r1,[r4]
-1:mov r0,r6
-  mov r1,r7
-  ldr r3,=w_fm
-  ldr r3,[r3,#0x10]
-  blx r3
-  strb r5,[r4]
-  pop {r3-r7,pc}
+  b.w six_preview_bank
+
+@ The removal scene has room for three field records. The placement
+@ scene still uses all six destinations.
+.org 0x944
+.thumb_func
+toy_remove_count_r1:
+  ldrsb r1,[r1,#0x33]
+  cmp r1,#3
+  it gt
+  movgt r1,#3
+  bx lr
+.org 0x950
+.thumb_func
+toy_remove_count_r2:
+  ldrsb r2,[r1,#0x33]
+  cmp r2,#3
+  it gt
+  movgt r2,#3
+  bx lr
+.org 0x95c
+.thumb_func
+toy_remove_count_r3:
+  ldrsb r3,[r2,#0x33]
+  cmp r3,#3
+  it gt
+  movgt r3,#3
+  bx lr
 .ltorg
 
 @ ---------------------------------------------------------------- games per start field (version 7)

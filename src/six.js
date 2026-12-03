@@ -5,7 +5,7 @@
  * byte 499 of the settings block). It already holds the characters of all six
  * fields, only the field pictures of Land, Water and Sky are missing. This module
  *   - copies those pictures from the user's own Land, Water or Sky ROM into the
- *     archive (8 bit maps, colours reduced to 128 per field, identical tiles shared),
+ *     archive (8 bit maps with shared tiles, or reduced palettes on legacy builds),
  *   - patches four places of the firmware so that a flag byte in the settings block
  *     (offset 0xF04) switches the three slots to Land, Water, Sky: backgrounds,
  *     child, teen and adult characters,
@@ -37,7 +37,7 @@ const FN_TAB = [0, 1, 5], FN_BG = 2, FN_CHILD = 3, FN_PMAP = 4;
 // Region B (0xF00000, unused by the firmware): cells of the rain pictures (Tropical/Glacier). Header
 // "SIXB", count, per picture: sprite id and 64 offsets into the data (0xFFFFFFFF = cell in the archive).
 const B_OFF = 0xF00000, B_END = 0xFF0000, B_MAGIC = 0x42584953;   // 1.6.13 test13: 0xFF0000 stays free for the rescue start (was 0x1000000)
-// Tropical maps reduced to 128 colours to make room (look the same)
+// Legacy builds reduce these maps to fit without the sprite decoder.
 const TROP_MAPS = [[1118, 7], [1132, 7], [1146, 7]];
 const K_COLORS = 128;
 /*
@@ -321,7 +321,12 @@ function mapCells(e) {
     let off = u32(e, h.pixOffset + 8 * s); const ln = u32(e, h.pixOffset + 8 * s + 4); const unc = off & 0x80000000; off &= 0x7fffffff;
     let d = e.slice(h.pixOffset + off, h.pixOffset + off + ln);
     if (h.flags & 0x80) d = d.map((x) => x ^ 0x53);
-    if (!unc) d = C.rleDecode(d, false);
+    if (!unc) {
+      const tagged = (h.flags & 0x80) && C.LEGACY_LZ4_TAG.every((v, i) => d[i] === v);
+      const size = h.sw * h.sh;
+      if (tagged && u16(d, 8) !== size) throw new Error('unexpected map cell size');
+      d = tagged ? C.lzDecodeSprite(d.subarray(10), size) : C.rleDecode(d, false, size);
+    }
     cells.push(d);
   }
   const pal = []; for (let k = 0; k < 256; k++) pal.push(rgb(u16(e, h.palOffset + 2 * k)));
@@ -358,10 +363,22 @@ function reduce(group, K) {
 const HEAD = 24 + 512 + 8 * 64;          // header, palette, cell table of one 8x8 map
 /* Pack entries for a group: all headers first, then the cell data, shared between the
  * pictures where it is the same (offsets always point forward). */
-function packGroup(group, K, ext) {
-  const { remap, pals } = reduce(group, K);
+function packGroup(group, K, ext, lossless = false) {
+  const { remap, pals } = lossless ? {
+    remap: Uint8Array.from({ length: 256 }, (_, i) => i),
+    pals: group.map(({ h }) => Array.from({ length: 256 }, (_, i) => u16(h.raw, h.palOffset + 2 * i))),
+  } : reduce(group, K);
   ext = ext || [];
-  const enc = group.map((s) => s.cells.map((c) => C.rleEncode(c.map((v) => remap[v])).map((x) => x ^ 0x53)));
+  const enc = group.map(s => s.cells.map(cell => {
+    const raw = lossless ? cell : cell.map(v => remap[v]);
+    const rle = C.rleEncode(raw);
+    if (lossless) {
+      const lz4 = C.lzEnc(raw, true);
+      if (lz4.length + 10 < rle.length)
+        return Uint8Array.of(...C.LEGACY_LZ4_TAG, raw.length & 255, raw.length >>> 8, ...lz4).map(x => x ^ 0x53);
+    }
+    return rle.map(x => x ^ 0x53);
+  }));
   // in the pack: every cell a picture inside the pack uses; outside (region B): cells only rain pictures use
   const place = (into, list, r) => { const key = r.join(','); if (into.seen.has(key)) return into.seen.get(key);
     const pad = (4 - into.pos % 4) % 4; if (pad) { list.push(new Uint8Array(pad)); into.pos += pad; }
@@ -828,6 +845,33 @@ const TOY_SITES = [
   [0x5568C, '3ff062fb', 5], [0x556AE, '3ff071fa', 6],
 ];
 const TOY_ARROW_SITES = [[0x8263C, '91f93010', 2], [0x8287C, '90f93000', 1]];
+const FIELD_PREVIEW_BANK = 0x660, FIELD_PREVIEW_BANK_END = 0x6D8;
+const FIELD_PREVIEW_MARK = 0x594F5446;
+const PARTNER_CODE = 0x2C0, PARTNER_END = 0x300;
+const PARTNER_SITES = [
+  [0x5F41E, '30f81100', PARTNER_CODE], [0x5F6DA, '8420c0f29500', 0x2E0],
+];
+function partnerHook(at, target, original) {
+  const call = branch(XIP(at), SIX_XIP + target, true);
+  return original.length === 8 ? call : Uint8Array.of(...call, 0, 0xBF);
+}
+function sixPartnerUpdateNeeded(rom) {
+  return PARTNER_SITES.every(([at, original]) => hex(rom, at, original.length / 2) === original);
+}
+const TOY_REMOVE_SITES = [
+  [0x8BAD2, '91f93310', 0x944], [0x559B4, '92f93330', 0x95C],
+  [0x55A6C, '91f93320', 0x950], [0x55AD4, '91f93320', 0x950],
+];
+const toyRemoveHook = (at, target) => branch(XIP(at), SIX_XIP + target, true);
+function sixPreviewBankUpdateNeeded(rom) {
+  return hex(rom, SIX_OFF + 0x93E, 4) === 'f8b50646' &&
+    rom.subarray(SIX_OFF + FIELD_PREVIEW_BANK, SIX_OFF + FIELD_PREVIEW_BANK_END).every(byte => byte === 0);
+}
+function sixToyRemoveUpdateNeeded(rom) {
+  const hooks = sixToyHooks(rom.subarray(SIX_OFF, SIX_OFF + P_DNA));
+  return !!hooks && hooks.every(([at, bytes]) => hex(rom, at, 4) === hex(bytes, 0, 4)) &&
+    TOY_REMOVE_SITES.every(([at, original]) => hex(rom, at, 4) === original);
+}
 function sixToyArrowUpdateNeeded(rom) {
   if (!TOY_ARROW_SITES.every(([at, original]) => hex(rom, at, 4) === original)) return false;
   const hooks = sixToyHooks(rom.subarray(SIX_OFF, SIX_OFF + P_DNA));
@@ -864,7 +908,8 @@ function sixFieldsUpdateNeeded(rom) {
   const info = sixInfo(rom);
   return info?.fieldMenu && info.version === SIX_VERSION && info.dna &&
     (sixAdultUpdateNeeded(rom) || (info.kind === 'gen3' &&
-      (sixCleanUpdateNeeded(rom) || sixToyUpdateNeeded(rom) || sixToyArrowUpdateNeeded(rom))));
+      (sixCleanUpdateNeeded(rom) || sixToyUpdateNeeded(rom) || sixToyArrowUpdateNeeded(rom) ||
+       sixPreviewBankUpdateNeeded(rom) || sixToyRemoveUpdateNeeded(rom) || sixPartnerUpdateNeeded(rom))));
 }
 function sixFieldsUpdate(rom, blob) {
   if (!sixFieldsUpdateNeeded(rom)) return rom;
@@ -876,7 +921,14 @@ function sixFieldsUpdate(rom, blob) {
   const arrows = gen3 && (toy || sixToyArrowUpdateNeeded(rom)) &&
     TOY_ARROW_SITES.every(([at, original]) => hex(rom, at, 4) === original) &&
     sixToyHooks(toy ? blob : rom.subarray(SIX_OFF, SIX_OFF + P_DNA), TOY_ARROW_SITES);
-  if (!adult && !clean && !toy && !arrows) return rom;
+  const preview = gen3 && sixPreviewBankUpdateNeeded(rom) &&
+    blob && u32(blob, FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK;
+  const remove = gen3 && (toy || sixToyRemoveUpdateNeeded(rom)) &&
+    (preview || u32(rom, SIX_OFF + FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK) &&
+    TOY_REMOVE_SITES.every(([at, original]) => hex(rom, at, 4) === original);
+  const partner = gen3 && sixPartnerUpdateNeeded(rom) &&
+    (preview || u32(rom, SIX_OFF + FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK);
+  if (!adult && !clean && !toy && !arrows && !preview && !remove && !partner) return rom;
   const out = new Uint8Array(rom);
   if (adult) out.set(bookBytes(ADULT_FIELDS_NEW), ADULT_FIELDS_AT);
   if (clean) {
@@ -893,6 +945,15 @@ function sixFieldsUpdate(rom, blob) {
     for (const [at] of TOY_FIELD_BIT_SITES) out.set(toyFieldBitHook(at), at);
   }
   if (arrows) for (const [at, patch] of arrows) out.set(patch, at);
+  if (preview) {
+    out.set(blob.subarray(FIELD_PREVIEW_BANK, FIELD_PREVIEW_BANK_END), SIX_OFF + FIELD_PREVIEW_BANK);
+    out.set(blob.subarray(P_FM_FN + 16, 0x980), SIX_OFF + P_FM_FN + 16);
+    out.set(blob.subarray(PARTNER_CODE, PARTNER_END), SIX_OFF + PARTNER_CODE);
+  }
+  if (remove) for (const [at, , target] of TOY_REMOVE_SITES) out.set(toyRemoveHook(at, target), at);
+  if (partner) {
+    for (const [at, original, target] of PARTNER_SITES) out.set(partnerHook(at, target, original), at);
+  }
   return out;
 }
 const movPairBytes = (r, t) => concat([movEnc(r, t & 0xFFFF), movEnc(r, t >>> 16, true)]);
@@ -1018,7 +1079,7 @@ function install(out, kind, blob, alt, counts, planet, fieldMenu, games) {
     if (typeof v === 'number') { at[name] = v - SIX_XIP; continue; }   // a value instead of a table
     at[name] = pos; v.forEach((x, i) => w16(page, pos + 2 * i, x)); pos += (2 * v.length + 3) & ~3;
   }
-  if (pos > Math.min(kind === 'gen3' ? EGG_CUTSCENE.at : 0x800, ...EXTRAS.filter((X) => alt[X.name]).map((X) => X.at))) throw new Error('helper page full');
+  if (pos > Math.min(FIELD_PREVIEW_BANK, ...EXTRAS.filter((X) => alt[X.name]).map((X) => X.at))) throw new Error('helper page full');
   if (12 * (sites.length + 1) > T_MORE - T_SITES) throw new Error('helper page full');
   sites.forEach(([o, , t, name], i) => { const e = T_SITES + 12 * i; w32(page, e, (XIP(f(o)) + 4) | 1); w32(page, e + 4, t); w32(page, e + 8, SIX_XIP + at[name]); });
   w32(page, T_SITES + 12 * sites.length, 0);
@@ -1350,6 +1411,13 @@ function dnaStrip(out, K, info) {
     page.fill(0, P_CLEAN_LIST, CLEAN_LIST_END);
   }
   const toy = sixToyHooks(page);
+  if (TOY_REMOVE_SITES.every(([at, , target]) => hex(out, at, 4) === hex(toyRemoveHook(at, target), 0, 4))) {
+    for (const [at, original] of TOY_REMOVE_SITES) out.set(bookBytes(original), at);
+  }
+  for (const [at, original, target] of PARTNER_SITES) {
+    const bytes = partnerHook(at, target, original);
+    if (hex(out, at, bytes.length) === hex(bytes, 0, bytes.length)) out.set(bookBytes(original), at);
+  }
   if (toy && toy.every(([at, bytes]) => hex(out, at, 4) === hex(bytes, 0, 4))) {
     const arrows = sixToyHooks(page, TOY_ARROW_SITES);
     if (arrows?.every(([at, bytes]) => hex(out, at, 4) === hex(bytes, 0, 4))) {
@@ -1395,6 +1463,93 @@ function rows(rom, addr, n, nrows, repl) {
   for (let r = 0; r < nrows; r++) for (let i = 0; i < n; i++) v.push(repl[r] ? repl[r][i] : u16(rom, o + 2 * (n * r + i)));
   return v;
 }
+const LOSSLESS_FIELD_MAPS = 0x10000;
+function importedBackgrounds(land, tabs) {
+  // The original donor tables store each season's clear and rainy composites.
+  const lbg = rows(land, LAND_BG, 10, 3, {});
+  return [0, 1, 2].map((fi) => {
+    const row = lbg.slice(10 * fi, 10 * fi + 10), base = row[0] - 1;
+    const clear = [base, row[0], row[2], row[4], row[6], row[8]], rain = [row[1], row[3], row[5], row[7], row[9]];
+    const sprs = [], ext = [];
+    for (const c of clear.concat(rain)) {
+      const w = comp(tabs, c);
+      if (w[0] !== 0x1007 || w.length < 4) throw new Error('unexpected Land picture ' + c);
+      if (!sprs.includes(w[3])) { sprs.push(w[3]); ext.push(!clear.includes(c)); }
+    }
+    return { row, base, sprs, ext };
+  });
+}
+
+function packImportedBackgrounds(source, fields, firstId, lossless) {
+  const sprites = [], byId = new Map(), rain = [], data = [];
+  let position = 0;
+  for (const field of fields) {
+    const group = field.sprs.map(id => {
+      const mapped = mapCells(source.entries[id]);
+      mapped.h.raw = source.entries[id];
+      return mapped;
+    });
+    const packed = packGroup(group, K_COLORS, field.ext, lossless);
+    field.sprs.forEach((id, i) => {
+      const target = firstId + sprites.length;
+      byId.set(id, target);
+      if (packed.outside[i]) rain.push({ id: target,
+        offsets: packed.outside[i].map(x => x < 0 ? 0xFFFFFFFF : position + x) });
+      sprites.push(packed[i]);
+    });
+    data.push(packed.bdata);
+    position += packed.bdata.length;
+  }
+  const header = new Uint8Array(8 + 260 * rain.length);
+  w32(header, 0, B_MAGIC);
+  w32(header, 4, rain.length);
+  rain.forEach(({ id, offsets }, i) => {
+    const at = 8 + i * 260;
+    w32(header, at, id);
+    offsets.forEach((offset, cell) => w32(header, at + 4 + 4 * cell, offset));
+  });
+  return { sprites, byId, rain: concat([header, ...data]) };
+}
+
+function hasFieldMapCodec(rom) {
+  const codec = root.ParaLabLegacyLz4 || (typeof require !== 'undefined' ?
+    require('../device/rom-patches/experimental-lz4/patch.js') : null);
+  return !!codec?.isInstalled(rom);
+}
+function sixFieldMapsUpdateNeeded(rom) {
+  return sixInfo(rom)?.kind === 'gen3' && u32(rom, B_OFF) === B_MAGIC &&
+    !(u32(rom, SIX_OFF + 32) & LOSSLESS_FIELD_MAPS);
+}
+function sixFieldMapsUpdate(rom, land) {
+  if (!land || !sixFieldMapsUpdateNeeded(rom)) return rom;
+  if (!sixSource(land) || !hasFieldMapCodec(rom)) throw new Error('full-color maps need a supported source ROM and the sprite decoder');
+  const info = sixInfo(rom), target = C.openRom(rom), source = C.openRom(land);
+  const replacement = packImportedBackgrounds(source, importedBackgrounds(land, dpSplit(source.files[0])), info.sprites, true);
+  const count = u32(rom, B_OFF + 4), data = B_OFF + 8 + count * 260;
+  if (!count || count > replacement.sprites.length || data >= B_END) throw new Error('invalid imported rain table');
+  let rainEnd = data;
+  for (let i = 0; i < count; i++) {
+    const record = B_OFF + 8 + 260 * i, id = u32(rom, record);
+    const sprite = target.entries[id], h = sprite && C.spriteHeader(sprite);
+    if (id < info.sprites || id >= info.sprites + replacement.sprites.length || h?.numSprites !== 64)
+      throw new Error('unexpected imported rain map');
+    for (let cell = 0; cell < 64; cell++) {
+      const rel = u32(rom, record + 4 + 4 * cell);
+      if (rel === 0xFFFFFFFF) continue;
+      const end = data + rel + u32(sprite, h.pixOffset + 8 * cell + 4);
+      if (end > B_END) throw new Error('invalid imported rain cell');
+      rainEnd = Math.max(rainEnd, end);
+    }
+  }
+  if (B_OFF + replacement.rain.length > rainEnd) throw new Error('full-color rain maps exceed the existing map region');
+  const changes = new Map(replacement.sprites.map((entry, index) => [info.sprites + index, entry]));
+  const out = C.buildRom(target, changes).rom;
+  out.fill(0xFF, B_OFF, rainEnd);
+  out.set(replacement.rain, B_OFF);
+  w32(out, SIX_OFF + 32, u32(out, SIX_OFF + 32) | LOSSLESS_FIELD_MAPS);
+  return sixFix(out);
+}
+
 /**
  * More fields: returns a new image. rom: Tropical/Glacier or Jade Forest image without the menu
  * (call feldStrip first). land: the user's Land, Water or Sky image (only for Tropical/Glacier).
@@ -1451,36 +1606,15 @@ function sixApply(rom, land, blob, opts = {}) {
   const T = C.openRom(trop), L = C.openRom(land);
   const tt = dpSplit(T.files[0]), lt = dpSplit(L.files[0]);
   const lw = (off) => u16(land, off), lfw = (x) => 0x11000 + x - 0x10000000;
-  // Land backgrounds: 3 fields x 10 composites (5 times of day x clear/rain), base before them
-  const lbg = []; for (let i = 0; i < 30; i++) lbg.push(lw(lfw(LAND_BG) + 2 * i));
   const adult = []; for (let i = 0; i < 48; i++) adult.push(lw(lfw(LAND_ADULT) + 2 * i));
   const entries = T.entries.slice();
   const nspr0 = entries.length, ix = words(tt[4]), cw = words(tt[5]), ncomp0 = ix.length, nanim0 = words(tt[13]).length;
-  const compNew = new Map(), sprNew = new Map();
-  const fields = [0, 1, 2].map((fi) => {
-    const row = lbg.slice(10 * fi, 10 * fi + 10), base = row[0] - 1;
-    const clear = [base, row[0], row[2], row[4], row[6], row[8]], rain = [row[1], row[3], row[5], row[7], row[9]];
-    const sprs = [], ext = [];
-    for (const c of clear.concat(rain)) {
-      const w = comp(lt, c);
-      if (w[0] !== 0x1007 || w.length < 4) throw new Error('unexpected Land picture ' + c);
-      if (!sprs.includes(w[3])) { sprs.push(w[3]); ext.push(!clear.includes(c)); }
-    }
-    return { row, base, sprs, ext };
-  });
-  const bList = [], bData = []; let bPos = 0;
-  for (const fd of fields) {
-    const group = fd.sprs.map((i) => { const m = mapCells(L.entries[i]); m.h.raw = L.entries[i]; return m; });
-    const packed = packGroup(group, K_COLORS, fd.ext);
-    fd.sprs.forEach((i, j) => {
-      sprNew.set(i, entries.length);
-      if (packed.outside[j]) bList.push({ id: entries.length, rel: packed.outside[j].map((x) => (x < 0 ? -1 : x + bPos)) });
-      entries.push(packed[j]);
-    });
-    bData.push(packed.bdata); bPos += packed.bdata.length; const pad = (4 - bPos % 4) % 4; if (pad) { bData.push(new Uint8Array(pad)); bPos += pad; }
-  }
-  const bHead = 8 + bList.length * 260;
-  if (B_OFF + bHead + bPos > B_END) throw new Error('rain pictures too big');
+  const compNew = new Map(), fields = importedBackgrounds(land, lt);
+  const lossless = !!opts.losslessMaps && hasFieldMapCodec(trop);
+  const backgrounds = packImportedBackgrounds(L, fields, nspr0, lossless);
+  const sprNew = backgrounds.byId;
+  entries.push(...backgrounds.sprites);
+  if (B_OFF + backgrounds.rain.length > B_END) throw new Error('rain pictures too big');
   const addComp = (c) => {
     if (compNew.has(c)) return compNew.get(c);
     const w = comp(lt, c).slice(); w[3] = sprNew.get(w[3]);
@@ -1515,14 +1649,16 @@ function sixApply(rom, land, blob, opts = {}) {
   imp.done();
   // lab games per start field: Land pictures go in with the rest, the site list after the rain cells
   let games = null;
-  const gBase = (B_OFF + bHead + bPos + 0xFFF) & ~0xFFF;
+  const gBase = (B_OFF + backgrounds.rain.length + 0xFFF) & ~0xFFF;
   if (SIX_GAMES && opts.games !== false) {
     const X = translator({ tabs: lt, entries: L.entries }, tt, entries);
     games = gamesBuild(trop, X, gBase);
     X.done();
     if (gBase + games.bytes.length > B_END) throw new Error('rain pictures too big');
   }
-  for (const [a, n] of TROP_MAPS) for (let i = a; i < a + n; i++) entries[i] = reduceOne(entries[i], K_COLORS);
+  if (!lossless) {
+    for (const [a, n] of TROP_MAPS) for (let i = a; i < a + n; i++) entries[i] = reduceOne(entries[i], K_COLORS);
+  }
   const out = C.buildRom({ rom: trop, entries, files: [null, null, T.files[2]], limit: T.limit, assetEnd: T.assetEnd }, new Map(), dpJoin(tt)).rom;
   const alt = { bg: tBg, child: [2002, 2003, 2004], teen: Array.from({ length: 12 }, (_, i) => 3005 + i), adult, speed, egg, eggPic, scene, wagon,
     spec1: 0x0FE30FE2, spec2: 0x0FE40FE4 };   // specials Chodracotchi 4066, Mermarintchi 4067, Yayacorntchi 4068
@@ -1536,9 +1672,8 @@ function sixApply(rom, land, blob, opts = {}) {
   else if (fieldMenu) out.set(bookBytes(ADULT_FIELDS_OLD), ADULT_FIELDS_AT);
   // region B: rain cells
   for (let i = B_OFF; i < B_END; i++) if (trop[i] !== 0xFF) throw new Error('area 0xF00000 is in use');
-  const bh = new Uint8Array(bHead); w32(bh, 0, B_MAGIC); w32(bh, 4, bList.length);
-  bList.forEach((x, k) => { const o = 8 + k * 260; w32(bh, o, x.id); x.rel.forEach((r, t) => w32(bh, o + 4 + 4 * t, r < 0 ? 0xFFFFFFFF : r)); });
-  out.set(bh, B_OFF); out.set(concat(bData), B_OFF + bHead);
+  out.set(backgrounds.rain, B_OFF);
+  if (lossless) w32(out, SIX_OFF + 32, u32(out, SIX_OFF + 32) | LOSSLESS_FIELD_MAPS);
   if (games) out.set(games.bytes, gBase);
   const upgraded = sixSceneUpdate(sixShopUpdate(sixLabGamesUpdate(sixFieldsUpdate(out, blob), blob)), blob);
   return sixFix(sixMatchingResultUpdate(sixEggIntroUpdate(upgraded, land), land));
@@ -1907,6 +2042,6 @@ function sixBookStrip(rom, stubOff) {
   sites.forEach(([off, orig]) => rom.set(bookBytes(orig), off));
 }
 
-root.ParaLabSix = { sixStale, sixWalkingUpdate, VERSION: SIX_VERSION, DNA: SIX_DNA, HUNT: SIX_HUNT, sixHunt, sixLabGamesUpdate, sixLabGamesUpdateNeeded, sixSceneUpdate, sixSceneUpdateNeeded, sixEggIntroUpdate, sixMatchingResultNeeded, sixMatchingResultUpdate, sixFieldsUpdate, sixFieldsUpdateNeeded, sixShopUpdate, sixShopUpdateNeeded, sixDna, sixDnaCan, sixApply, sixStrip, sixFix, compactSixAssets, sixCan, sixSource, sixInfo, sixNeedsSource, sixBookApply, sixBookStrip, kindOf, embedded, FLAG_OFF, SIX_OFF, packGroup, reduceOne, mapCells };
+root.ParaLabSix = { sixFieldMapsUpdateNeeded, sixFieldMapsUpdate, sixStale, sixWalkingUpdate, VERSION: SIX_VERSION, DNA: SIX_DNA, HUNT: SIX_HUNT, sixHunt, sixLabGamesUpdate, sixLabGamesUpdateNeeded, sixSceneUpdate, sixSceneUpdateNeeded, sixEggIntroUpdate, sixMatchingResultNeeded, sixMatchingResultUpdate, sixFieldsUpdate, sixFieldsUpdateNeeded, sixShopUpdate, sixShopUpdateNeeded, sixDna, sixDnaCan, sixApply, sixStrip, sixFix, compactSixAssets, sixCan, sixSource, sixInfo, sixNeedsSource, sixBookApply, sixBookStrip, kindOf, embedded, FLAG_OFF, SIX_OFF, packGroup, reduceOne, mapCells };
 if (typeof module !== 'undefined') module.exports = root.ParaLabSix;
 })(typeof window !== 'undefined' ? window : globalThis);

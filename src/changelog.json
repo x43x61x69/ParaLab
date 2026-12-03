@@ -1,6 +1,56 @@
 {
   "releases": [
     {
+      "version": "0.3.28",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed outdoor toy previews and removal in six-field ROMs.",
+            "zh-Hant": "修正六區 ROM 的戶外玩具預覽與拆除。",
+            "zh-Hans": "修正六区 ROM 的户外玩具预览与拆除。",
+            "de": "Vorschau und Entfernen von Spielgeräten in ROMs mit sechs Gebieten korrigiert.",
+            "es": "Se corrigieron la vista previa y la retirada de juguetes de exterior en ROM de seis zonas.",
+            "fr": "Correction de l’aperçu et du retrait des jouets d’extérieur dans les ROM à six zones.",
+            "it": "Corretta l’anteprima e la rimozione dei giochi all’aperto nelle ROM a sei aree.",
+            "ja": "6エリアROMで屋外遊具のプレビューと撤去の不具合を修正しました。",
+            "ko": "6개 지역 ROM의 야외 장난감 미리 보기와 철거 문제를 수정했습니다.",
+            "pt": "Corrigidas a prévia e a remoção de brinquedos externos em ROMs de seis áreas."
+          }
+        },
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Restored the Land, Water, and Sky breeding partners in six-field ROMs.",
+            "zh-Hant": "恢復六區 ROM 中 Land、Water 和 Sky 的繁殖配對角色。",
+            "zh-Hans": "恢复六区 ROM 中 Land、Water 和 Sky 的繁殖配对角色。",
+            "de": "Die Zuchtpartner von Land, Wasser und Himmel in ROMs mit sechs Gebieten wurden wiederhergestellt.",
+            "es": "Se restauraron las parejas de cría de Land, Water y Sky en ROM de seis zonas.",
+            "fr": "Rétablissement des partenaires de reproduction de Land, Water et Sky dans les ROM à six zones.",
+            "it": "Ripristinati i partner di riproduzione di Land, Water e Sky nelle ROM a sei aree.",
+            "ja": "6エリアROMで陸・水・空の結婚相手を本来の一覧に戻しました。",
+            "ko": "6개 지역 ROM에서 Land, Water, Sky의 번식 상대를 복원했습니다.",
+            "pt": "Restaurados os parceiros de reprodução de Land, Water e Sky em ROMs de seis áreas."
+          }
+        },
+        {
+          "kind": "improvement",
+          "text": {
+            "en": "Six-field builds preserve the original colors of the imported Land, Water, and Sky maps.",
+            "zh-Hant": "六區 ROM 現在可保留匯入的 Land、Water 和 Sky 地圖原始色彩。",
+            "zh-Hans": "六区 ROM 现在可保留导入的 Land、Water 和 Sky 地图原始色彩。",
+            "de": "ROMs mit sechs Gebieten behalten die Originalfarben der importierten Land-, Wasser- und Himmelskarten.",
+            "es": "Las ROM de seis zonas conservan los colores originales de los mapas importados de Land, Water y Sky.",
+            "fr": "Les ROM à six zones conservent les couleurs d’origine des cartes importées de Land, Water et Sky.",
+            "it": "Le ROM a sei aree conservano i colori originali delle mappe importate di Land, Water e Sky.",
+            "ja": "6エリアROMで、陸・水・空から取り込んだマップの元の色を保持できるようになりました。",
+            "ko": "6개 지역 ROM에서 가져온 Land, Water, Sky 지도의 원래 색상을 보존합니다.",
+            "pt": "As ROMs de seis áreas preservam as cores originais dos mapas importados de Land, Water e Sky."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.27",
       "changes": [
         {

@@ -4707,13 +4707,13 @@ function renderFeld() {
   const sixAddToNeon = neonBuilt && !sixIn && S6.sixCan(rom);
   const sixLocked = sixUnavailable || (neonBuilt && !sixAddToNeon);
   const repairWalking = neonBuilt && S6.sixStale(si);
-  const repairMatching = S6.sixMatchingResultNeeded(rom);
+  const needsFieldSource = S6.sixMatchingResultNeeded(rom) || S6.sixFieldMapsUpdateNeeded(rom);
   $('sixOn').checked = (sixIn && !state.sixOff) || !!state.six || !!state.sixWant;
   $('sixOn').disabled = sixLocked;
   if (neonBuilt && state.feldInit) box.disabled = true;
   const sixPick = $('btnSix');
-  sixPick.hidden = jade || (!repairMatching && ((neonBuilt && !sixAddToNeon && !repairWalking) || (sixIn && !sixOld && sixSame(si))));
-  sixPick.disabled = $('fileSix').disabled = sixUnavailable || (sixLocked && !repairWalking && !repairMatching);
+  sixPick.hidden = jade || (!needsFieldSource && ((neonBuilt && !sixAddToNeon && !repairWalking) || (sixIn && !sixOld && sixSame(si))));
+  sixPick.disabled = $('fileSix').disabled = sixUnavailable || (sixLocked && !repairWalking && !needsFieldSource);
   sixPick.dataset.t = repairWalking ? 'sixRepairPick' : 'sixPick';
   sixPick.textContent = t(sixPick.dataset.t);
   const sourceStatus = $('sixSourceStatus');
@@ -4723,7 +4723,7 @@ function renderFeld() {
   if (!$('sixRow').hidden && !sixPick.hidden && !sixPick.disabled && !state.six && !state.sixOff) {
     if (sixOld) attention.push('sixOld');
     else if (sixIn && !sixSame(si)) attention.push('sixPlanetNeed');
-    else if (repairMatching) attention.push('sixPick');
+    else if (needsFieldSource) attention.push('sixPick');
     else if (!sixIn && state.sixWant && S6.sixCan(rom)) attention.push('sixNeed');
   }
   if (!$('neonDonorRow').hidden && neonBuilt && !state.neonDonor) attention.push(neonHint);
@@ -5104,6 +5104,11 @@ async function composeBaseRom(deferResidentBanks = false) {
   const needSrc = S6.sixNeedsSource(rom);
   if (state.sixWant && needSrc && !state.six && !S6.sixInfo(rom)) { toast(t('sixNeed'), true); return null; }
   let sixHave = S6.sixInfo(rom);
+  if (state.six && needSrc && !LZ.isInstalled(rom) &&
+      (!sixHave || S6.sixFieldMapsUpdateNeeded(rom))) {
+    try { rom = LZ.patch(rom, LZ.embedded(rom), null, true, fe?.stub).rom; }
+    catch (e) { toast(t('sixFail', { e: em(e) }), true); return null; }
+  }
   if (sixHave && needSrc && !state.six && sixHave.version >= S6.VERSION && !sixSame(sixHave)) { toast(t('sixPlanetNeed'), true); return null; }
   if (state.six && S6.sixStale(sixHave) && sixHave.version === S6.VERSION && sixSame(sixHave)) {
     try { rom = S6.sixWalkingUpdate(rom, state.six); sixHave = S6.sixInfo(rom); }
@@ -5112,7 +5117,7 @@ async function composeBaseRom(deferResidentBanks = false) {
   if ((state.six || (state.sixWant && !needSrc) || (!needSrc && sixHave)) && !(sixHave && sixHave.version >= S6.VERSION && sixSame(sixHave) && !(S6.sixStale && S6.sixStale(sixHave)))) {
     if (state.doom || doomInstalled() || state.emu) { toast(t('sixFail', { e: t('sixApp') }), true); return null; }
     if (state.extras && state.extras.length) { toast(t('appSix'), true); return null; }
-    try { rom = S6.sixApply(rom, state.six, S6.embedded(), { planet: state.sixPlanet !== false, fieldMenu: state.sixMenu !== false }); }
+    try { rom = S6.sixApply(rom, state.six, S6.embedded(), { planet: state.sixPlanet !== false, fieldMenu: state.sixMenu !== false, losslessMaps: true }); }
     catch (e) { toast(t('sixFail', { e: em(e) }), true); return null; }
   }
   if (S6.DNA && S6.sixInfo(rom)) rom = S6.sixDna(rom, S6.embedded(), true);
@@ -5121,6 +5126,7 @@ async function composeBaseRom(deferResidentBanks = false) {
     const sixHelper = S6.embedded();
     rom = S6.sixSceneUpdate(S6.sixShopUpdate(S6.sixLabGamesUpdate(rom, sixHelper)), sixHelper);
     rom = S6.sixMatchingResultUpdate(S6.sixEggIntroUpdate(rom, state.six), state.six);
+    if (state.six) rom = S6.sixFieldMapsUpdate(rom, state.six);
   }
   catch (e) { toast(t('sixFail', { e: em(e) }), true); return null; }
   if (S6.sixInfo(rom)) rom = S6.sixFix(rom);   // the archive may have moved: rain pictures point to 0xF00000
