@@ -1,6 +1,41 @@
 {
   "releases": [
     {
+      "version": "0.3.30",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Six-field ROMs now use the active field for breeding partners and correctly load rainy and cloudy Land, Water, and Sky maps.",
+            "zh-Hant": "六區 ROM 現在依目前原野選擇繁殖配對角色，並能正確載入 Land、Water、Sky 的雨天及陰天地圖。",
+            "zh-Hans": "六区 ROM 现在依当前原野选择繁殖配对角色，并能正确载入 Land、Water、Sky 的雨天及阴天地图。",
+            "ja": "6エリアROMで現在のフィールドに合った結婚相手が選ばれ、陸・水・空の雨天と曇天のマップが正しく表示されます。",
+            "ko": "6개 지역 ROM에서 현재 지역에 맞는 번식 상대를 고르고 Land, Water, Sky의 비와 흐린 날씨 지도를 제대로 표시합니다.",
+            "de": "ROMs mit sechs Gebieten wählen Zuchtpartner für das aktive Gebiet und zeigen die Karten für Regen und Wolken in Land, Wasser und Himmel korrekt an.",
+            "es": "Las ROM de seis zonas eligen las parejas de cría de la zona activa y cargan correctamente los mapas lluviosos y nublados de Land, Water y Sky.",
+            "fr": "Les ROM à six zones choisissent les partenaires de reproduction de la zone active et chargent correctement les cartes de pluie et de temps couvert de Land, Water et Sky.",
+            "it": "Le ROM a sei aree scelgono i partner di riproduzione dell’area attiva e caricano correttamente le mappe di Land, Water e Sky con pioggia e nuvole.",
+            "pt": "As ROMs de seis áreas escolhem os parceiros de reprodução da área ativa e carregam corretamente os mapas de chuva e nuvens de Land, Water e Sky."
+          }
+        },
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Older My Lab on Paradise installations show migration instructions when Flash Tool cannot be safely updated over UART.",
+            "zh-Hant": "舊版 My Lab on Paradise 無法安全透過 UART 更新 Flash Tool 時，會顯示移轉方式。",
+            "zh-Hans": "旧版 My Lab on Paradise 无法安全通过 UART 更新 Flash Tool 时，会显示迁移方式。",
+            "ja": "旧版の My Lab on Paradise で Flash Tool を UART 経由で安全に更新できない場合、移行方法を表示します。",
+            "ko": "이전 My Lab on Paradise에서 UART로 Flash Tool을 안전하게 업데이트할 수 없을 때 이전 방법을 안내합니다.",
+            "de": "Ältere My-Lab-on-Paradise-Installationen zeigen Hinweise zur Migration, wenn das Flash Tool nicht sicher über UART aktualisiert werden kann.",
+            "es": "Las instalaciones antiguas de My Lab en Paradise muestran cómo migrar cuando Flash Tool no se puede actualizar de forma segura por UART.",
+            "fr": "Les anciennes installations de My Lab sur Paradise indiquent comment migrer lorsque Flash Tool ne peut pas être mis à jour en toute sécurité via UART.",
+            "it": "Le installazioni precedenti di My Lab su Paradise mostrano le istruzioni di migrazione quando Flash Tool non può essere aggiornato in sicurezza tramite UART.",
+            "pt": "As instalações antigas do My Lab no Paradise mostram instruções de migração quando não é possível atualizar o Flash Tool com segurança via UART."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.29",
       "changes": [
         {

@@ -15,8 +15,8 @@
 .cpu cortex-m3
 .thumb
 
-/* Byte-RLE loader. Only consider tagged blocks from the archive or a flash
- * region holding a native Tama record. Land and Jade have one native stack word, so allocate
+/* Byte-RLE loader. Consider tagged blocks from the archive, imported rain
+ * tiles, or a flash region holding a native Tama record. Land and Jade have one native stack word, so allocate
  * two words temporarily and restore SP before resuming the stock decoder. */
 .section .text.hooks, "ax", %progbits
 .thumb_func
@@ -59,6 +59,9 @@ lz4_dispatch:
     ldr r2, [sp, #4]
 #if LEGACY_CODEC
     add sp, #8
+#else
+    add.w r1, r1, r2, lsr #30
+    bic.w r2, r2, #0xc0000000
 #endif
     cbz r2, 2f
     push {r1, lr}
@@ -93,6 +96,35 @@ tama_record_source:
     cmp r1, r12
     blo source_length
 #if !LEGACY_CODEC
+    movw r12, #0
+    movt r12, #0x60f0
+    cmp r1, r12
+    blo 1b
+    ldr r12, [r12]
+    push {r0}
+    movw r0, #0x4953            /* six-field rain tile table */
+    movt r0, #0x4258
+    cmp r12, r0
+    pop {r0}
+    bne resident_record_source
+    movw r12, #0
+    movt r12, #0x60ff
+    cmp r1, r12
+    bhs resident_record_source
+    sub.w r12, r12, r1
+    cmp r2, r12
+    bhi 1b
+    /* The native flash DMA requires aligned sources. Preserve the leading
+     * offset in the saved length and skip those bytes after the read. */
+    push {r3}
+    and r3, r1, #3
+    orr.w r12, r2, r3, lsl #30
+    str.w r12, [sp, #8]
+    bic.w r1, r1, #3
+    adds r2, r2, r3
+    pop {r3}
+    b 1b
+resident_record_source:
     movw r12, #0x8000
     movt r12, #0x60fb
     cmp r1, r12

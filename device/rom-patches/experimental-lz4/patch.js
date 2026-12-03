@@ -171,12 +171,14 @@ function usesLz4(rom) {
   return false;
 }
 
-// A ROM that no longer stores LZ4 cells keeps its installed helper unchanged.
 function updateNeeded(rom) {
-  if (!isInstalled(rom) || !usesLz4(rom)) return false;
+  if (!isInstalled(rom)) return false;
+  const archiveUsesLz4 = usesLz4(rom);
+  if (!archiveUsesLz4 && !Six.sixInfo(rom)?.losslessMaps) return false;
   const helper = embedded(rom);
   return !!helper && (!same(rom.subarray(PROGRAM, PROGRAM + helper.length), helper) ||
-    !hasPlaydateHook(rom, PROFILES[codecKind(rom)]) || !hasMinigameHooks(rom, PROFILES[codecKind(rom)]));
+    !hasPlaydateHook(rom, PROFILES[codecKind(rom)]) ||
+    (archiveUsesLz4 && !hasMinigameHooks(rom, PROFILES[codecKind(rom)])));
 }
 
 function wrapSprite(entry, compact = false) {

@@ -170,6 +170,7 @@
   "flashUpgradeParadise": "Beende das laufende Flash Tool. Drücke auf dem Planetenbildschirm A und öffne „{path}“. Lass den USB-Adapter angeschlossen und verbinde dich erneut, um das neue Flash Tool in den Speicher zu laden.",
   "flashUpgradeMyLab": "Installiere eine aktuelle, beschreibbare MLTUPD.BIN über die Update-Funktion in den Einstellungen. Öffne das neue Flash Tool, warte auf READY und verbinde dich mit demselben USB-Adapter erneut.",
   "flashUpgradePort": "Das neue Flash Tool gehört zu einer aktualisierten My-Lab-on-Paradise-ROM. Installiere diese ROM zuerst mit dem Standardschreiben. Öffne dann das Flash Tool erneut und verbinde dich wieder.",
+  "flashUpgradePortBlocked": "Bei dieser My-Lab-on-Paradise-Installation lässt sich das Flash Tool nicht sicher über UART aktualisieren. Die aktuelle Version ist zu alt, um ein vollständiges ROM zu schreiben. Sichere das ROM und die Spielstände. Schreibe das aktualisierte ROM mit einem Hardware-Programmiergerät und starte daraus das Flash Tool.",
   "flashUpgradeUnavailable": "Das Flash Tool auf dem Gerät unterstützt weiterhin kein schnelles Schreiben über UART.",
   "flashUpgradeMismatch": "Das erneut verbundene Gerät stimmt nicht mit dem ursprünglichen Schreibziel überein.",
   "sixSourceReady": "Quell-ROM ausgewählt: {name}",

@@ -187,18 +187,20 @@ t_bg:        .space 0xC0          @ 3 fields x 32 background entries
 .org 0x2C0
 .thumb_func
 six_partner_line:
-  ldr r2,=0x18001AE8
-  ldrb r2,[r2]
-  cbz r2,1f
   ldr r2,=0x18000DD7
   ldrb r2,[r2]
   cmp r2,#2
-  bhi 1f
+  bhi six_partner_native_lookup
+  ldr r3,=0x18001AE8
+  ldrb r3,[r3]
+  cbz r3,1f
   str r2,[sp,#0x128]
   lsls r0,r2,#4
   addw r0,r0,#4018
   bx lr
-1:ldrh r0,[r0,r1,lsl #1]
+1:b.n six_partner_native_field
+six_partner_native_lookup:
+  ldrh r0,[r0,r1,lsl #1]
   bx lr
 .org 0x2E0
 .thumb_func
@@ -524,6 +526,17 @@ toy_remove_count_r3:
   movgt r3,#3
   bx lr
 .ltorg
+.org 0x970
+.thumb_func
+six_partner_native_field:
+  @ The original list and animations are ordered Forest, Tropical, Glacier.
+  adds r1,r2,#1
+  cmp r1,#3
+  it eq
+  moveq r1,#0
+  str r1,[sp,#0x128]
+  b.n six_partner_native_lookup
+  .ascii "PRTN"
 
 @ ---------------------------------------------------------------- games per start field (version 7)
 @ Lab cards carry the native slot (low three bits) and the resource variant

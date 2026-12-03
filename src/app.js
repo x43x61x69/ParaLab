@@ -313,6 +313,7 @@ const T = {
     flashUpgradeParadise: 'Exit the running Flash Tool. On the Planet screen, press A and open {path}. Keep the USB adapter connected, then reconnect to load the new Flash Tool into memory.',
     flashUpgradeMyLab: 'Install a current writable MLTUPD.BIN through the device’s Settings update. Open the new Flash Tool, wait for READY, and reconnect with the same USB adapter.',
     flashUpgradePort: 'The replacement Flash Tool comes with an updated My Lab on Paradise ROM. Install that ROM with standard writing first, then reopen Flash Tool and reconnect.',
+    flashUpgradePortBlocked: 'This My Lab on Paradise installation cannot safely update Flash Tool over UART. The current tool is also too old for a full ROM write. Back up the current ROM and saves. To migrate, use a hardware flash programmer to install an updated My Lab on Paradise ROM, then open Flash Tool from that ROM.',
     flashUpgradeUnavailable: 'The Flash Tool on the device still does not support fast UART writing.',
     flashUpgradeMismatch: 'The reconnected device does not match the original write target.',
     devQuickDump: 'Quick Read ROM',
@@ -9506,6 +9507,12 @@ async function upgradeFlashTool(device) {
     return false;
   }
   if (dv.d !== device || dv.run || dv.opening || port !== selectedDevicePort) return false;
+  if (ported && !update) {
+    const key = FL.supportsFirmwareWrite(device.info) ? 'flashUpgradePort' : 'flashUpgradePortBlocked';
+    devRender(() => t(key));
+    await deviceDialog(t(key), t('flashUpgradeTitle'), t('Close'), true);
+    return false;
+  }
   if (update && !update.jobs.length && currentFlashTool(device.info)) {
     const supported = deviceCanFastWrite(device);
     if (supported && deviceFastPreferred === null) rememberFastUart(true);
@@ -9554,7 +9561,7 @@ async function upgradeFlashTool(device) {
     const current = dv.d;
     const path = gameMenuPath(['connection', 'download', 'download'], 'Connect → Download → Download', edition === 8 ? 'neon' : 'paradise');
     const instructions = t(update ? (myLab ? 'flashUpgradeMyLabReopen' : 'flashUpgradeReopen') :
-      myLab ? 'flashUpgradeMyLab' : ported ? 'flashUpgradePort' : 'flashUpgradeParadise', { path });
+      myLab ? 'flashUpgradeMyLab' : 'flashUpgradeParadise', { path });
     if (!await deviceDialog(instructions, t('flashUpgradeTitle'), t('Reconnect'))) return false;
     if (dv.d !== current || dv.run || dv.opening || (selectedDevicePort && port !== selectedDevicePort)) return false;
     await connectDevice(port, validate);

@@ -170,6 +170,7 @@
   "flashUpgradeParadise": "Quittez Flash Tool. Sur l’écran de la planète, appuyez sur A, puis ouvrez « {path} ». Laissez l’adaptateur USB branché et reconnectez-vous pour charger le nouveau Flash Tool en mémoire.",
   "flashUpgradeMyLab": "Installez un MLTUPD.BIN récent avec l’écriture activée via la mise à jour dans les réglages. Ouvrez le nouveau Flash Tool, attendez l’écran READY, puis reconnectez-vous avec le même adaptateur USB.",
   "flashUpgradePort": "Le nouveau Flash Tool est fourni avec une ROM My Lab sur Paradise mise à jour. Installez cette ROM en écriture standard, puis rouvrez Flash Tool et reconnectez-vous.",
+  "flashUpgradePortBlocked": "Cette installation de My Lab sur Paradise ne permet pas une mise à jour sûre de Flash Tool via UART. La version actuelle ne peut pas non plus écrire une ROM complète. Sauvegardez la ROM et les sauvegardes. Pour mettre à jour, installez une ROM récente avec un programmateur de mémoire flash, puis ouvrez Flash Tool depuis cette ROM.",
   "flashUpgradeUnavailable": "Le Flash Tool de l’appareil ne prend toujours pas en charge l’écriture UART rapide.",
   "flashUpgradeMismatch": "L’appareil reconnecté ne correspond pas à la cible d’écriture initiale.",
   "sixSourceReady": "ROM source sélectionnée : {name}",

@@ -818,6 +818,7 @@ function sixInfo(rom) {
     scene: version >= 7 && (!!(u32(rom, SIX_OFF + 32) & SCENE_LAND) ||
       (!!(u32(rom, SIX_OFF + 32) & CLEAN_FLAG) && hex(rom, CLEAN_SITES[0][0], 4) === CLEAN_SITES[0][1])),
     allLabGames: version >= 7 && !!(u32(rom, SIX_OFF + 32) & G_ALL),
+    losslessMaps: !!(u32(rom, SIX_OFF + 32) & LOSSLESS_FIELD_MAPS),
     games: version >= 7 && (u32(rom, SIX_OFF + 32) & 4) === 4, dna: version >= 7 && (u32(rom, SIX_OFF + 32) & 8) === 8, hunt: version >= 7 && (u32(rom, SIX_OFF + 32) & 16) === 16, food: version >= 7 && (u32(rom, SIX_OFF + 32) & 64) === 64, gamesRest: version >= 7 ? u32(rom, SIX_OFF + 36) : 0 };
 }
 // Replace the complete adult-only branch in existing v7 helpers. All entry
@@ -848,6 +849,7 @@ const TOY_ARROW_SITES = [[0x8263C, '91f93010', 2], [0x8287C, '90f93000', 1]];
 const FIELD_PREVIEW_BANK = 0x660, FIELD_PREVIEW_BANK_END = 0x6D8;
 const FIELD_PREVIEW_MARK = 0x594F5446;
 const PARTNER_CODE = 0x2C0, PARTNER_END = 0x300;
+const PARTNER_NATIVE = 0x970, PARTNER_NATIVE_END = 0x980, PARTNER_MARK = 0x4E545250;
 const PARTNER_SITES = [
   [0x5F41E, '30f81100', PARTNER_CODE], [0x5F6DA, '8420c0f29500', 0x2E0],
 ];
@@ -856,7 +858,13 @@ function partnerHook(at, target, original) {
   return original.length === 8 ? call : Uint8Array.of(...call, 0, 0xBF);
 }
 function sixPartnerUpdateNeeded(rom) {
-  return PARTNER_SITES.every(([at, original]) => hex(rom, at, original.length / 2) === original);
+  return PARTNER_SITES.every(([at, original]) => hex(rom, at, original.length / 2) === original) ||
+    (u32(rom, SIX_OFF + FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK &&
+      rom.subarray(SIX_OFF + PARTNER_NATIVE, SIX_OFF + PARTNER_NATIVE_END).every(byte => byte === 0) &&
+      PARTNER_SITES.every(([at, original, target]) => {
+        const hook = partnerHook(at, target, original);
+        return hook.every((byte, i) => rom[at + i] === byte);
+      }));
 }
 const TOY_REMOVE_SITES = [
   [0x8BAD2, '91f93310', 0x944], [0x559B4, '92f93330', 0x95C],
@@ -926,8 +934,9 @@ function sixFieldsUpdate(rom, blob) {
   const remove = gen3 && (toy || sixToyRemoveUpdateNeeded(rom)) &&
     (preview || u32(rom, SIX_OFF + FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK) &&
     TOY_REMOVE_SITES.every(([at, original]) => hex(rom, at, 4) === original);
+  const partnerInstalled = u32(rom, SIX_OFF + PARTNER_NATIVE_END - 4) === PARTNER_MARK;
   const partner = gen3 && sixPartnerUpdateNeeded(rom) &&
-    (preview || u32(rom, SIX_OFF + FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK);
+    (partnerInstalled || (blob && u32(blob, PARTNER_NATIVE_END - 4) === PARTNER_MARK));
   if (!adult && !clean && !toy && !arrows && !preview && !remove && !partner) return rom;
   const out = new Uint8Array(rom);
   if (adult) out.set(bookBytes(ADULT_FIELDS_NEW), ADULT_FIELDS_AT);
@@ -948,10 +957,13 @@ function sixFieldsUpdate(rom, blob) {
   if (preview) {
     out.set(blob.subarray(FIELD_PREVIEW_BANK, FIELD_PREVIEW_BANK_END), SIX_OFF + FIELD_PREVIEW_BANK);
     out.set(blob.subarray(P_FM_FN + 16, 0x980), SIX_OFF + P_FM_FN + 16);
-    out.set(blob.subarray(PARTNER_CODE, PARTNER_END), SIX_OFF + PARTNER_CODE);
   }
   if (remove) for (const [at, , target] of TOY_REMOVE_SITES) out.set(toyRemoveHook(at, target), at);
   if (partner) {
+    if (!partnerInstalled) {
+      out.set(blob.subarray(PARTNER_CODE, PARTNER_END), SIX_OFF + PARTNER_CODE);
+      out.set(blob.subarray(PARTNER_NATIVE, PARTNER_NATIVE_END), SIX_OFF + PARTNER_NATIVE);
+    }
     for (const [at, original, target] of PARTNER_SITES) out.set(partnerHook(at, target, original), at);
   }
   return out;
@@ -1490,6 +1502,11 @@ function packImportedBackgrounds(source, fields, firstId, lossless) {
       return mapped;
     });
     const packed = packGroup(group, K_COLORS, field.ext, lossless);
+    const padding = (-position) & 3;
+    if (padding) {
+      data.push(new Uint8Array(padding));
+      position += padding;
+    }
     field.sprs.forEach((id, i) => {
       const target = firstId + sprites.length;
       byId.set(id, target);

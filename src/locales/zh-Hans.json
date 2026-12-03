@@ -187,6 +187,7 @@
   "flashUpgradeParadise": "退出当前的 Flash Tool。在星球画面按 A，打开“{path}”。保持 USB 转接器连接，再重新连接，ParaLab 会将新版 Flash Tool 加载到设备内存。",
   "flashUpgradeMyLab": "请通过设备的“设置”更新功能安装新版可写入的 MLTUPD.BIN。打开新版 Flash Tool，等画面显示 READY，再用同一个 USB 转接器重新连接。",
   "flashUpgradePort": "新版 Flash Tool 随更新的 {editionMyLab} 移植版 ROM 提供。请先用标准写入安装该 ROM，再重新打开 Flash Tool 并连接。",
+  "flashUpgradePortBlocked": "此 My Lab on Paradise 移植版无法通过 UART 安全更新 Flash Tool，目前的工具版本也无法写入完整 ROM。请先备份当前 ROM 和存档。如需升级，请用硬件编程器写入更新后的移植版 ROM，再从该 ROM 打开 Flash Tool。",
   "flashUpgradeUnavailable": "设备上的 Flash Tool 仍不支持快速 UART 写入。",
   "flashUpgradeMismatch": "重新连接的设备与原先选定的写入目标不符。",
   "sixSourceReady": "已选择来源 ROM：{name}",
