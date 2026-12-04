@@ -1,14 +1,14 @@
 /* Generated from device/menu/VERSION by gen_version.py. */
 #ifndef PARALAB_VERSION_H
 #define PARALAB_VERSION_H
-#define PARALAB_VERSION "0.3.31"
+#define PARALAB_VERSION "0.3.32"
 #ifndef HOST
 #ifdef __ELF__
 #define PARALAB_VERSION_SECTION __attribute__((section(".plversion")))
 #else
 #define PARALAB_VERSION_SECTION
 #endif
-static const char paralab_version_tag[] __attribute__((used)) PARALAB_VERSION_SECTION = "PLVER:0.3.31";
+static const char paralab_version_tag[] __attribute__((used)) PARALAB_VERSION_SECTION = "PLVER:0.3.32";
 #undef PARALAB_VERSION_SECTION
 #endif
 #endif

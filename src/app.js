@@ -4710,7 +4710,7 @@ function renderFeld() {
   const sixAddToNeon = neonBuilt && !sixIn && S6.sixCan(rom);
   const sixLocked = sixUnavailable || (neonBuilt && !sixAddToNeon);
   const repairWalking = neonBuilt && S6.sixStale(si);
-  const needsFieldSource = S6.sixMatchingResultNeeded(rom) || S6.sixFieldMapsUpdateNeeded(rom);
+  const needsFieldSource = S6.sixMatchingResultNeeded(rom) || S6.sixFieldMapsUpdateNeeded(rom) || S6.sixDustAssetsNeeded(rom);
   $('sixOn').checked = (sixIn && !state.sixOff) || !!state.six || !!state.sixWant;
   $('sixOn').disabled = sixLocked;
   if (neonBuilt && state.feldInit) box.disabled = true;
@@ -5129,6 +5129,7 @@ async function composeBaseRom(deferResidentBanks = false) {
     const sixHelper = S6.embedded();
     rom = S6.sixSceneUpdate(S6.sixShopUpdate(S6.sixLabGamesUpdate(rom, sixHelper)), sixHelper);
     rom = S6.sixMatchingResultUpdate(S6.sixEggIntroUpdate(rom, state.six), state.six);
+    rom = S6.sixDustAssetsUpdate(rom, state.six);
     if (state.six) rom = S6.sixFieldMapsUpdate(rom, state.six);
   }
   catch (e) { toast(t('sixFail', { e: em(e) }), true); return null; }

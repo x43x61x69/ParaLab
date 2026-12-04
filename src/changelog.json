@@ -1,6 +1,56 @@
 {
   "releases": [
     {
+      "version": "0.3.32",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed partner portraits in Tropical, Glacier, and Forest in six-field ROMs.",
+            "zh-Hant": "修正六區 ROM 中 Tropical、Glacier 和 Forest 的繁殖配對角色顯示。",
+            "zh-Hans": "修正六区 ROM 中 Tropical、Glacier 和 Forest 的繁殖配对角色显示。",
+            "ja": "6エリアROMで Tropical、Glacier、Forest の結婚相手の表示を修正しました。",
+            "ko": "6개 지역 ROM에서 Tropical, Glacier, Forest의 번식 상대 표시를 수정했습니다.",
+            "de": "Die Anzeige der Zuchtpartner in Tropical, Glacier und Forest wurde für ROMs mit sechs Gebieten korrigiert.",
+            "es": "Se corrigió la visualización de las parejas de cría de Tropical, Glacier y Forest en las ROM de seis zonas.",
+            "fr": "Correction de l’affichage des partenaires de reproduction de Tropical, Glacier et Forest dans les ROM à six zones.",
+            "it": "Corretta la visualizzazione dei partner di riproduzione di Tropical, Glacier e Forest nelle ROM a sei aree.",
+            "pt": "Corrigida a exibição dos parceiros de reprodução de Tropical, Glacier e Forest nas ROMs de seis áreas."
+          }
+        },
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Field selection previews now show the residents of the highlighted field.",
+            "zh-Hant": "原野選擇畫面現在會預覽所選原野的居民。",
+            "zh-Hans": "原野选择界面现在会预览所选原野的居民。",
+            "ja": "フィールド選択画面で、選択中のフィールドの住民がプレビューに表示されます。",
+            "ko": "지역 선택 화면의 미리 보기에 선택한 지역의 주민이 표시됩니다.",
+            "de": "Die Vorschau bei der Gebietsauswahl zeigt jetzt die Bewohner des ausgewählten Gebiets.",
+            "es": "La vista previa al elegir una zona muestra ahora a los residentes de la zona seleccionada.",
+            "fr": "L’aperçu de la sélection d’une zone affiche désormais les habitants de la zone choisie.",
+            "it": "L’anteprima della selezione di un’area mostra ora gli abitanti dell’area selezionata.",
+            "pt": "A prévia da seleção de área agora mostra os moradores da área selecionada."
+          }
+        },
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Cleaning Dust now uses the original Land, Water, and Sky artwork. When updating an existing six-field ROM, select a Land, Water, or Sky source ROM again before exporting.",
+            "zh-Hant": "Cleaning Dust 現在使用 Land、Water 和 Sky 原版圖像。更新既有六區 ROM 時，請重新選取 Land、Water 或 Sky 來源 ROM 再匯出。",
+            "zh-Hans": "Cleaning Dust 现在使用 Land、Water 和 Sky 原版图像。更新现有六区 ROM 时，请重新选择 Land、Water 或 Sky 来源 ROM 再导出。",
+            "ja": "Cleaning Dust に Land、Water、Sky のオリジナル画像を使用します。既存の6エリアROMを更新する場合は、Land、Water、Sky のいずれかの元ROMを再選択してから書き出してください。",
+            "ko": "Cleaning Dust에 Land, Water, Sky의 원본 그래픽이 표시됩니다. 기존 6개 지역 ROM을 업데이트할 때는 Land, Water, Sky 중 하나의 원본 ROM을 다시 선택한 후 내보내세요.",
+            "de": "Cleaning Dust verwendet jetzt die Originalgrafiken von Land, Water und Sky. Wähle beim Aktualisieren eines vorhandenen ROMs mit sechs Gebieten vor dem Export erneut ein Quell-ROM von Land, Water oder Sky aus.",
+            "es": "Cleaning Dust usa ahora los gráficos originales de Land, Water y Sky. Al actualizar una ROM de seis zonas, vuelve a seleccionar una ROM de origen de Land, Water o Sky antes de exportar.",
+            "fr": "Cleaning Dust utilise désormais les graphismes d’origine de Land, Water et Sky. Pour mettre à jour une ROM à six zones, sélectionnez de nouveau une ROM source de Land, Water ou Sky avant l’export.",
+            "it": "Cleaning Dust ora usa la grafica originale di Land, Water e Sky. Per aggiornare una ROM a sei aree, seleziona di nuovo una ROM sorgente di Land, Water o Sky prima di esportare.",
+            "pt": "Cleaning Dust agora usa os gráficos originais de Land, Water e Sky. Ao atualizar uma ROM de seis áreas, selecione novamente uma ROM de origem de Land, Water ou Sky antes de exportar."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.31",
       "changes": [
         {

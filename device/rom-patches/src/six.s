@@ -17,7 +17,20 @@ hdr:    .word 0x31584953          @ 0x00 "SIX1"
         .word 0, 0, 0             @ 0x10 sprites, composites, scripts before (for removing)
         .word 0                   @ 0x1C kind: 0 Tropical/Glacier, 1 Jade Forest
         .word 0                   @ 0x20 options: bit 0 planet of the field, bit 1 field menu, bit 2 games per start field
-        .space 0x40-0x24
+        .word 0                   @ 0x24 address of the Lab game restore table
+.thumb_func
+six_preview_draw:
+  push {r4,r5,r6,lr}
+  ldr r4,preview_bank_ptr
+  ldrb r5,[r4]
+  ldr r2,preview_obj_ptr
+  ldr r2,[r2]
+  ldrb.w r2,[r2,#0x6B]
+  cbz r2,1f
+  subs r2,#1
+  strb r2,[r4]
+1:b.n six_preview_render
+.org 0x40
 
 @ r12 = flag (0 or 1), flags set. Keeps every other register.
 .macro FLAG
@@ -208,15 +221,23 @@ six_partner_animation:
   ldr r1,=0x18001AE8
   ldrb r1,[r1]
   cbz r1,1f
-  movs r0,#96
-  strh.w r0,[sp,#0xF8]
+  movs r1,#96
   ldr r0,six_partner_imported_anim
-  bx lr
-1:ldr r0,six_partner_native_anim
+  b.n 2f
+1:movs r1,#149
+  ldr r0,six_partner_native_anim
+2:strh.w r1,[sp,#0xF8]
   bx lr
 .ltorg
 .org 0x300
-  .space 0x40                     @ field intro data
+  .space 0x30                     @ field intro data
+.thumb_func
+six_preview_render:
+  .inst.w 0xf70bff7a        @ bl 0x1000A228, draw the preview's resident sprites
+  strb r5,[r4]
+  pop {r4,r5,r6,pc}
+preview_bank_ptr: .word 0x18001AE8
+preview_obj_ptr:  .word 0x1801417C
 t_child:     .space 8             @ 0x340 alternative child list
 t_child_o:   .space 8             @ 0x348 original child list (when it is built from code)
 .org 0x350
@@ -290,8 +311,7 @@ six_preview_bank:
 1:mov r0,r6
   mov r1,r7
   ldr r3,=w_fm
-  ldr r3,[r3,#0x10]
-  blx r3
+  bl six_preview_load
   strb r5,[r4]
   pop {r2,r3}
   cbz r2,2f
@@ -301,7 +321,7 @@ six_preview_bank:
 .ltorg
 .org 0x6C4
 six_partner_imported_anim: .word 0x00500040
-six_partner_native_anim: .word 0x00950084
+six_partner_native_anim: .word 0x00840073  @ Forest 115, Tropical 132
 .org 0x6D4
   .ascii "FTOY"
 .org 0x6E0
@@ -536,7 +556,7 @@ six_partner_native_field:
   moveq r1,#0
   str r1,[sp,#0x128]
   b.n six_partner_native_lookup
-  .ascii "PRTN"
+  .ascii "PRT2"
 
 @ ---------------------------------------------------------------- games per start field (version 7)
 @ Lab cards carry the native slot (low three bits) and the resource variant
@@ -1259,3 +1279,16 @@ clean_field_population:
   bne 1b
 2:pop {r4,pc}
 .ltorg
+
+.org 0xFEC
+.thumb_func
+six_preview_load:
+  ldrb r6,[r3,#0x19]          @ preview bank byte in the Gen3 scene object
+  cbz r6,1f
+  ldr r2,[r3]
+  ldr r2,[r2]
+  ldrb r7,[r4]
+  adds r7,#1                  @ zero until the first preview is loaded
+  strb r7,[r2,r6]
+1:ldr r3,[r3,#0x10]
+  bx r3
