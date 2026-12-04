@@ -313,7 +313,8 @@ const T = {
     flashUpgradeParadise: 'Exit the running Flash Tool. On the Planet screen, press A and open {path}. Keep the USB adapter connected, then reconnect to load the new Flash Tool into memory.',
     flashUpgradeMyLab: 'Install a current writable MLTUPD.BIN through the device’s Settings update. Open the new Flash Tool, wait for READY, and reconnect with the same USB adapter.',
     flashUpgradePort: 'The replacement Flash Tool comes with an updated My Lab on Paradise ROM. Install that ROM with standard writing first, then reopen Flash Tool and reconnect.',
-    flashUpgradePortBlocked: 'This My Lab on Paradise installation cannot safely update Flash Tool over UART. The current tool is also too old for a full ROM write. Back up the current ROM and saves. To migrate, use a hardware flash programmer to install an updated My Lab on Paradise ROM, then open Flash Tool from that ROM.',
+    flashUpgradePortBlocked: 'ParaLab could not verify a Flash Tool update path for this installation. Back up the ROM and saves and note both Flash Tool versions shown in Device Console.',
+    flashUpgradeLegacyPort: 'This older My Lab on Paradise Menu can only open Flash Tool from the rescue area. The update leaves the game and saves in place. If power is lost during the update, the game can still start, but Flash Tool may need recovery. Back up your ROM and saves before continuing.',
     flashUpgradeUnavailable: 'The Flash Tool on the device still does not support fast UART writing.',
     flashUpgradeMismatch: 'The reconnected device does not match the original write target.',
     devQuickDump: 'Quick Read ROM',
@@ -9524,8 +9525,11 @@ async function upgradeFlashTool(device) {
   let written = false;
   if (update?.jobs.length) {
     const count = update.jobs.length + (update.backup?.jobs.length || 0);
-    if (!await confirmFlashOperation(t('flashUpgradeOnly', { count: new Intl.NumberFormat(locale()).format(count) }),
-      t('flashUpgradeTitle'), t('Write to Device'))) return false;
+    const summary = t('flashUpgradeOnly', { count: new Intl.NumberFormat(locale()).format(count) });
+    const accepted = update.legacyPort
+      ? deviceDialog(t('flashUpgradeLegacyPort') + '\n\n' + summary, t('flashUpgradeTitle'), t('Write to Device'), false, 'bootRisk')
+      : confirmFlashOperation(summary, t('flashUpgradeTitle'), t('Write to Device'));
+    if (!await accepted) return false;
     if (dv.d !== device || dv.run || dv.opening || port !== selectedDevicePort) return false;
     await devWriteTask(async () => {
       written = await device.writeFlashToolUpdate(update, devProg, () => dv.cancel) === count;

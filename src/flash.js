@@ -486,6 +486,10 @@ function validMyLabToolSlot(block) {
 function hasPortBackupMenu(menu) {
   return new TextDecoder().decode(menu).includes(PORT_BACKUP_MENU_TAG + '\0');
 }
+function canUpgradeLegacyPortTool(info) {
+  return info.edition === MY_LAB_ON_PARADISE && info.revision === 0x020204 &&
+    !info.readOnly && info.resetControl && info.flashToolReload;
+}
 function validPortToolBackup(block) {
   return PORT_BACKUP_MARKER.every((byte, i) => block[TOOL_MARKER_OFF + i] === byte) &&
     validFlashTool(block, MY_LAB_TOOL_OFF);
@@ -1016,7 +1020,7 @@ class Paradise {
     if (flags === 0x12 && await this.crc(source, length) !== u32(header, 0x24)) return null;
 
     const native = this.info.edition === 0xFE, ported = this.info.edition === MY_LAB_ON_PARADISE;
-    let nativeToolMarker;
+    let nativeToolMarker, legacyPort = false;
     if (native || ported) {
       progress?.('flashFindMenu');
       const hook = await this.read(0x19D100, 16);
@@ -1034,7 +1038,16 @@ class Paradise {
         nativeToolMarker = myLabMenuToolMarker(menu);
         if (crc32(menu) !== u32(hook, 12) || u32(menu, 0x140) !== 0x444c4546 || u32(menu, 0x160) !== 0x36000 ||
             !nativeToolMarker) return null;
-      } else if (!hasPortBackupMenu(await readStage('flashFindMenu', source, length))) return null;
+      } else {
+        const menu = await readStage('flashFindMenu', source, length);
+        if (!hasPortBackupMenu(menu)) {
+          legacyPort = canUpgradeLegacyPortTool(this.info) && marker === 'PXMLABP1' &&
+            myLabMenuToolMarker(menu) === 'PXMLFT01' && u32(menu, 0x140) === 0x444C4546 &&
+            u32(menu, 0x160) === 0x36000 && u32(header, 0x1FC) === bootTableSum(header) &&
+            flashToolRevision(app) >= MIN_FIRMWARE_WRITE_REVISION;
+          if (!legacyPort) return null;
+        }
+      }
     } else {
       if (!stub) return null;
       const F = root.ParaLabFeld || require('./feld.js');
@@ -1107,7 +1120,7 @@ class Paradise {
         backup = { jobs, expected: crc32(target), previous: crc32(oldBackup) };
       }
     }
-    return { base, jobs, backup, previous: crc32(before), expected: crc32(next), boot, codeCRC: u32(table, 0x24) };
+    return { base, jobs, backup, legacyPort, previous: crc32(before), expected: crc32(next), boot, codeCRC: u32(table, 0x24) };
   }
   async writeFlashToolUpdate(plan, progress, cancel) {
     this.ready();
@@ -1116,7 +1129,7 @@ class Paradise {
     if (!plan.jobs.length || cancel?.()) return 0;
     const backup = plan.backup;
     const ported = this.info.edition === MY_LAB_ON_PARADISE;
-    if (this.info.readOnly || plan.base !== base ||
+    if (this.info.readOnly || plan.base !== base || (plan.legacyPort && !canUpgradeLegacyPortTool(this.info)) ||
         !!backup !== ported ||
         plan.jobs.some(([off, data]) => !Number.isInteger(off) || off % SECTOR || off < base ||
           off > last || data.length !== SECTOR) || await this.crc(0, SECTOR) !== plan.boot ||
@@ -1138,6 +1151,8 @@ class Paradise {
       if (off === plan.base + RESCUE_CODE && await this.crc(plan.base, RESCUE_CODE) !== plan.codeCRC)
         throw fe('checkFail', { a: hex(plan.base) });
       await this.putSector(off, data);
+      if (plan.legacyPort && await this.crc(off, SECTOR) !== crc32(data))
+        throw fe('checkFail', { a: hex(off) });
     });
   }
 

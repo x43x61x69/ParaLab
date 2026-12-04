@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.31",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Added a targeted UART Flash Tool update for recognized legacy My Lab on Paradise ROMs running v2.2.4.",
+            "zh-Hant": "可透過 UART 為已辨識的舊版 My Lab on Paradise ROM 單獨更新 Flash Tool v2.2.4。",
+            "zh-Hans": "可通过 UART 为已识别的旧版 My Lab on Paradise ROM 单独更新 Flash Tool v2.2.4。",
+            "ja": "認識済みの旧 My Lab on Paradise ROM で、Flash Tool v2.2.4 を UART 経由で個別に更新できます。",
+            "ko": "식별된 이전 My Lab on Paradise ROM에서 Flash Tool v2.2.4만 UART로 업데이트할 수 있습니다.",
+            "de": "Erkannte ältere My-Lab-on-Paradise-ROMs mit Flash Tool v2.2.4 lassen sich gezielt über UART aktualisieren.",
+            "es": "Se añadió una actualización por UART de Flash Tool v2.2.4 para las ROM antiguas reconocidas de My Lab en Paradise.",
+            "fr": "Ajout de la mise à jour ciblée de Flash Tool v2.2.4 via UART pour les anciennes ROM reconnues de My Lab sur Paradise.",
+            "it": "Aggiunto un aggiornamento mirato via UART per Flash Tool v2.2.4 nelle ROM precedenti riconosciute di My Lab su Paradise.",
+            "pt": "Adicionada a atualização por UART do Flash Tool v2.2.4 para ROMs antigas reconhecidas do My Lab no Paradise."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.30",
       "changes": [
         {
