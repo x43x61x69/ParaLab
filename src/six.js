@@ -493,6 +493,9 @@ const DUST_LOSS_CODE = 0x6E0, DUST_LOSS_ROWS = 0x6F8;
 // Existing archive scripts with the same scene and sprite content as the Land variants.
 const DUST_LOSS_SCRIPTS = [2587, 2585, 2583, 2581];
 const DUST_ASSETS_FLAG = 0x20000;
+const DUST_CAST_FLAG = 0x40000, DUST_CAST_SITE = 0x1006FDAE;
+const DUST_CAST_TABLE = 0x10093320, DUST_CAST_SIZE = 128 * 2;
+const DUST_CAST_LIMIT = 0xFB7000; // The resident bank commit page begins here.
 const DUST_GRID_BASE = 1075, DUST_GRID_COUNT = 15;
 const DUST_ASSET_SITES = [
   [0x10021758, 'c', 1066], [0x1002176E, 'c', 1072], [0x1005219E, 's', 2034],
@@ -871,8 +874,8 @@ const FIELD_PREVIEW_DRAW_SITE = 0x37462, FIELD_PREVIEW_DRAW_ORIG = 'e3f7e1fe';
 const fieldPreviewDrawHook = () => branch(XIP(FIELD_PREVIEW_DRAW_SITE), SIX_XIP + FIELD_PREVIEW_DRAW, true);
 const fieldPreviewDrawNeeded = rom => hex(rom, FIELD_PREVIEW_DRAW_SITE, 4) === FIELD_PREVIEW_DRAW_ORIG;
 const PARTNER_CODE = 0x2C0, PARTNER_END = 0x300;
-const PARTNER_NATIVE = 0x970, PARTNER_NATIVE_END = 0x980, PARTNER_MARK = 0x32545250;
-const PARTNER_PREVIOUS_MARK = 0x4E545250, PARTNER_ANIMATION_TABLE = 0x6C8;
+const PARTNER_NATIVE = 0x970, PARTNER_NATIVE_END = 0x980, PARTNER_MARK = 0x33545250;
+const PARTNER_PREVIOUS_MARKS = [0x4E545250, 0x32545250], PARTNER_ANIMATION_TABLE = 0x6C8;
 const PARTNER_SITES = [
   [0x5F41E, '30f81100', PARTNER_CODE], [0x5F6DA, '8420c0f29500', 0x2E0],
 ];
@@ -883,7 +886,7 @@ function partnerHook(at, target, original) {
 function sixPartnerUpdateNeeded(rom) {
   return PARTNER_SITES.every(([at, original]) => hex(rom, at, original.length / 2) === original) ||
     (u32(rom, SIX_OFF + FIELD_PREVIEW_BANK_END - 4) === FIELD_PREVIEW_MARK &&
-      (u32(rom, SIX_OFF + PARTNER_NATIVE_END - 4) === PARTNER_PREVIOUS_MARK ||
+      (PARTNER_PREVIOUS_MARKS.includes(u32(rom, SIX_OFF + PARTNER_NATIVE_END - 4)) ||
         rom.subarray(SIX_OFF + PARTNER_NATIVE, SIX_OFF + PARTNER_NATIVE_END).every(byte => byte === 0)) &&
       PARTNER_SITES.every(([at, original, target]) => {
         const hook = partnerHook(at, target, original);
@@ -1352,12 +1355,56 @@ function dustLossUpdate(out, page, blob) {
   w16(out, DUST_LOSS_SITE + 6, 0xBF00);
 }
 const dustLossUpdateNeeded = rom => hex(rom, DUST_LOSS_SITE, 8) === hex(movPairBytes(1, DUST_LOSS_ORIG), 0, 8);
+function dustCastUpdateNeeded(rom) {
+  return !(u32(rom, SIX_OFF + 32) & DUST_CAST_FLAG) &&
+    movPair(rom, DUST_CAST_SITE - 0x10000000 + 0x11000) === DUST_CAST_TABLE;
+}
+function dustCastUpdate(out, page, info) {
+  if (!dustCastUpdateNeeded(out)) return;
+  const restore = info.gamesRest, list = u32(page, P_GM) - 0x60000000;
+  if (list < B_OFF || list >= restore || restore >= B_END || (restore - list - 4) % 20 ||
+      u32(out, restore - 4) !== 0)
+    throw new Error('Invalid Cleaning Dust lookup table');
+  const count = u32(out, restore), end = restore + 4 + 16 * count;
+  const newRestore = restore + 20, cast = end + 20 + 16;
+  if (cast + DUST_CAST_SIZE > DUST_CAST_LIMIT ||
+      !out.subarray(end, cast + DUST_CAST_SIZE).every(byte => byte === 0xFF))
+    throw new Error('No space for the Cleaning Dust character table');
+
+  out.copyWithin(newRestore, restore, end);
+  const site = DUST_CAST_SITE - 0x10000000 + 0x11000;
+  const record = cast - 16;
+  w32(out, newRestore, count + 1);
+  w32(out, record, DUST_CAST_SITE);
+  w32(out, record + 4, 8);
+  out.set(out.subarray(site, site + 8), record + 8);
+
+  const entry = restore - 4;
+  out.fill(0, entry, newRestore);
+  w32(out, entry, (DUST_CAST_SITE + 4) | 1);
+  w32(out, entry + 4, DUST_CAST_TABLE);
+  w32(out, entry + 8, 0x60000000 + cast);
+  w32(out, entry + 12, DUST_CAST_TABLE);
+  out[entry + 16] = 2;
+  out[entry + 17] = 0xFF;
+  const original = DUST_CAST_TABLE - 0x10000000 + 0x11000;
+  out.set(out.subarray(original, original + DUST_CAST_SIZE), cast);
+  // The Land table starts at the common adult, then lists 16 adults per field.
+  // Their animation numbers run from 63 through 111 in the combined archive.
+  for (let index = 0; index <= 48; index++) w16(out, cast + 2 * index, 63 + index);
+
+  out.set(gameHook(DUST_CAST_SITE, page, 0), site);
+  w16(out, site + 4, 0xBF00);
+  w16(out, site + 6, 0xBF00);
+  w32(page, 36, newRestore);
+  w32(page, 32, u32(page, 32) | DUST_CAST_FLAG);
+}
 function sixLabGamesUpdateNeeded(rom) {
   const info = sixInfo(rom);
   return !!(info?.kind === 'gen3' && info.version === SIX_VERSION && info.games &&
     (!info.allLabGames || oldArcadeBackgrounds(rom, info).length ||
       hex(rom, G_POOP_SPAWN_OFF, 4) === G_POOP_SPAWN_ORIG ||
-      G_PICKUP_SITES.every(at => hex(rom, at, 4) === G_PICKUP_ORIG) || dustLossUpdateNeeded(rom)));
+      G_PICKUP_SITES.every(at => hex(rom, at, 4) === G_PICKUP_ORIG) || dustLossUpdateNeeded(rom) || dustCastUpdateNeeded(rom)));
 }
 function sixLabGamesUpdate(rom, blob) {
   if (!sixLabGamesUpdateNeeded(rom)) return rom;
@@ -1365,7 +1412,7 @@ function sixLabGamesUpdate(rom, blob) {
   for (const [at, ids] of oldArcadeBackgrounds(rom, info)) ids.forEach((id, i) => w16(out, at + 2 * i, id));
   const pickupCode = blob?.subarray(G_PICKUP_ENTRY, G_PICKUP_END);
   const pickup = pickupCode?.some(Boolean) && G_PICKUP_SITES.every(at => hex(out, at, 4) === G_PICKUP_ORIG);
-  if (info.allLabGames && !pickup && !dustLossUpdateNeeded(out) && hex(out, G_POOP_SPAWN_OFF, 4) !== G_POOP_SPAWN_ORIG) return out;
+  if (info.allLabGames && !pickup && !dustLossUpdateNeeded(out) && !dustCastUpdateNeeded(out) && hex(out, G_POOP_SPAWN_OFF, 4) !== G_POOP_SPAWN_ORIG) return out;
   if (!blob || blob.length < P_GM_END || blob.length > 0x1000 || u32(blob, 0) !== SIX_MAGIC || u32(blob, 4) !== SIX_VERSION ||
       (u32(blob, P_GM_FN + 12) & ~1) < SIX_XIP + P_GM_FN || (u32(blob, P_GM_FN + 12) & ~1) >= SIX_XIP + P_GM_END)
     throw new Error('Lab game helper missing');
@@ -1402,6 +1449,7 @@ function sixLabGamesUpdate(rom, blob) {
     for (const at of G_PICKUP_SITES) out.set(pickupHook(at), at);
   }
   dustLossUpdate(out, page, blob);
+  dustCastUpdate(out, page, info);
   out.set(page, SIX_OFF);
   return out;
 }

@@ -224,7 +224,7 @@ six_partner_animation:
   movs r1,#96
   ldr r0,six_partner_imported_anim
   b.n 2f
-1:movs r1,#149
+1:movs r1,#115
   ldr r0,six_partner_native_anim
 2:strh.w r1,[sp,#0xF8]
   bx lr
@@ -321,7 +321,7 @@ six_preview_bank:
 .ltorg
 .org 0x6C4
 six_partner_imported_anim: .word 0x00500040
-six_partner_native_anim: .word 0x00840073  @ Forest 115, Tropical 132
+six_partner_native_anim: .word 0x00950084  @ Tropical 132, Glacier 149
 .org 0x6D4
   .ascii "FTOY"
 .org 0x6E0
@@ -549,14 +549,12 @@ toy_remove_count_r3:
 .org 0x970
 .thumb_func
 six_partner_native_field:
-  @ The original list and animations are ordered Forest, Tropical, Glacier.
-  adds r1,r2,#1
-  cmp r1,#3
-  it eq
-  moveq r1,#0
+  @ Match the field order of the species list stored by the caller.
+  mov r1,r2
   str r1,[sp,#0x128]
   b.n six_partner_native_lookup
-  .ascii "PRT2"
+  .org 0x97C
+  .ascii "PRT3"
 
 @ ---------------------------------------------------------------- games per start field (version 7)
 @ Lab cards carry the native slot (low three bits) and the resource variant

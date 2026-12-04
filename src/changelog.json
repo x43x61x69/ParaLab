@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.33",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed mismatched portraits in the six-field breeding menu and restored the original Land, Water, and Sky characters in Cleaning Dust.",
+            "zh-Hant": "修正六區繁殖選單的角色圖像錯位，並恢復 Cleaning Dust 的 Land、Water 和 Sky 原版角色。",
+            "zh-Hans": "修正六区繁殖菜单的角色图像错位，并恢复 Cleaning Dust 的 Land、Water 和 Sky 原版角色。",
+            "ja": "6エリアの結婚相手選択画面でキャラクターの表示ずれを修正し、Cleaning Dust に Land、Water、Sky のオリジナルキャラクターを復元しました。",
+            "ko": "6개 지역 번식 메뉴에서 캐릭터 초상이 어긋나는 문제를 수정했고, Cleaning Dust에 Land, Water, Sky의 원본 캐릭터를 복원했습니다.",
+            "de": "Falsche Porträts im Zuchtmenü für sechs Gebiete korrigiert und die Originalfiguren aus Land, Water und Sky in Cleaning Dust wiederhergestellt.",
+            "es": "Se corrigieron los retratos del menú de cría de seis zonas y se restauraron los personajes originales de Land, Water y Sky en Cleaning Dust.",
+            "fr": "Correction des portraits du menu de reproduction à six zones et restauration des personnages d’origine de Land, Water et Sky dans Cleaning Dust.",
+            "it": "Corretti i ritratti nel menu di riproduzione a sei aree e ripristinati i personaggi originali di Land, Water e Sky in Cleaning Dust.",
+            "pt": "Corrigidos os retratos no menu de reprodução de seis áreas e restaurados os personagens originais de Land, Water e Sky em Cleaning Dust."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.32",
       "changes": [
         {
