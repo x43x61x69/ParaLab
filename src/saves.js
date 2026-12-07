@@ -562,6 +562,71 @@ function editorClearEvent(page, at, event) {
   page[at - 10 + byte] &= mask;
   page[at - 5 + byte] &= mask;
 }
+function editParadiseStars(page, pages, source, layout, info, edits, neon) {
+  const base = layout.stars, cursor = base - 4;
+  const records = neon ? 0xEB2000 : 0xE32000, recordSize = 4 * PAGE;
+  const words = info.stars.map(({ slot }) => u32(page, base + slot * 4));
+  const replacements = new Map();
+  let latest = (page[cursor] >> 3) & 7, next = page[cursor] & 7;
+  let changedSlots = false;
+  for (const [slot, edit] of edits || []) {
+    const old = info.stars[editorNumber(slot, 4)];
+    if ((edit.create !== undefined && typeof edit.create !== 'boolean') ||
+        (edit.remove !== undefined && typeof edit.remove !== 'boolean') ||
+        (edit.create && (old.used || edit.remove)) ||
+        (edit.record !== undefined && (edit.remove || !(edit.record instanceof Uint8Array) || edit.record.length !== recordSize)))
+      throw new Error('Choose a valid option.');
+    if (edit.remove) {
+      if (!info.alive && latest === slot) throw new Error('Cannot remove the current memorial');
+      changedSlots ||= old.used;
+      words[slot] = 0;
+      continue;
+    }
+    if (!old.used && !edit.create) throw new Error('The past Tama slot is empty');
+    if (edit.create) {
+      changedSlots = true;
+      next = (slot + 1) % 5;
+    }
+    if (edit.record) replacements.set(slot, edit.record);
+    const shift = neon ? 13 : 4, max = neon ? 1023 : 255;
+    const age = editorNumber(edit.age ?? old.age, max);
+    const cause = edit.cause === undefined ? old.cause : editorNumber(edit.cause, 4, 1);
+    const mask = (max << shift) | 0x100E, current = edit.create ? 1 : words[slot];
+    words[slot] = (current & ~mask) | (age << shift) | (age > 29 ? 0x1000 : 0) | (cause << 1);
+  }
+
+  // The game's cursor uses the number of occupied stars as a physical index bound.
+  // Keep the settings words and their separate flash snapshots in the same order.
+  const occupied = words.flatMap((word, slot) => word & 1 ? [slot] : []);
+  const compact = occupied.some((slot, index) => slot !== index);
+  if (changedSlots || compact) {
+    if (!(words[latest] & 1)) {
+      const start = latest < 5 ? latest : 0;
+      for (let distance = 1; distance <= 5; distance++) {
+        const slot = (start + 5 - distance) % 5;
+        if (words[slot] & 1) { latest = slot; break; }
+      }
+    }
+    const lastIndex = Math.max(occupied.indexOf(latest), 0);
+    if (occupied.length < 5) next = occupied.length;
+    page[cursor] = (page[cursor] & ~0x3F) | (lastIndex << 3) | (next < 5 ? next : 0);
+  }
+  let erased;
+  for (const [slot, old] of info.stars.entries()) {
+    const from = occupied[slot];
+    if (from !== undefined || changedSlots || compact)
+      w32(page, base + slot * 4, from === undefined ? 0 : words[from]);
+    if ((from === slot && !replacements.has(from)) || (from === undefined && !old.used)) continue;
+    const record = replacements.get(from);
+    for (let offset = 0; offset < recordSize; offset += PAGE) {
+      const address = records + slot * recordSize + offset;
+      const bytes = from === undefined ? null : record ? record.subarray(offset, offset + PAGE) :
+        source.get(records + from * recordSize + offset);
+      if (bytes || pages.has(address)) pages.set(address, bytes || (erased ??= new Uint8Array(PAGE).fill(255)));
+    }
+  }
+}
+
 function paradiseEditorSet(save, changes, config) {
   config = editorLayoutConfig(save, config);
   const e = save.edition, kind = family(e), pet = PET[kind], layout = EDITOR_LAYOUTS[kind], neon = kind === 'neon';
@@ -700,31 +765,7 @@ function paradiseEditorSet(save, changes, config) {
     saveEditorBit(page, bit, unlocked);
     if (!unlocked) saveEditorBit(page, entry.viewed, false);
   }
-  for (const [slot, edit] of changes.stars || []) {
-    const old = info.stars[editorNumber(slot, 4)], offset = layout.stars + slot * 4;
-    const index = layout.stars - 4, latest = (page[index] >> 3) & 7;
-    if ((edit.create !== undefined && typeof edit.create !== 'boolean') ||
-        (edit.remove !== undefined && typeof edit.remove !== 'boolean') || (edit.create && (old.used || edit.remove)))
-      throw new Error('Choose a valid option.');
-    if (edit.remove) {
-      if (!info.alive && latest === slot) throw new Error('Cannot remove the current memorial');
-      w32(page, offset, u32(page, offset) & ~1);
-      if (latest === slot) for (let n = 1; n < 5; n++) {
-        const other = (slot + 5 - n) % 5;
-        if (!(u32(page, layout.stars + other * 4) & 1)) continue;
-        page[index] = (page[index] & ~0x38) | (other << 3);
-        break;
-      }
-      continue;
-    }
-    if (!old.used && !edit.create) throw new Error('The past Tama slot is empty');
-    if (edit.create) page[index] = (page[index] & ~7) | ((slot + 1) % 5);
-    const shift = neon ? 13 : 4, max = neon ? 1023 : 255;
-    const age = editorNumber(edit.age ?? old.age, max);
-    const cause = edit.cause === undefined ? old.cause : editorNumber(edit.cause, 4, 1);
-    const mask = (max << shift) | 0x100E, current = edit.create ? 1 : u32(page, offset);
-    w32(page, offset, (current & ~mask) | (age << shift) | (age > 29 ? 0x1000 : 0) | (cause << 1));
-  }
+  editParadiseStars(page, pages, save.pages, layout, info, changes.stars, neon);
   for (const [slot, count] of changes.items || []) {
     if (!info.items.some(item => item.slot === slot)) throw new Error('The item slot is empty');
     const offset = layout.bag + 0x500 + (slot >> 1), shift = (slot & 1) * 4;

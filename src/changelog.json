@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.34",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed deleting, adding, and changing the appearance of past Tamas in the Save Editor. Saving also closes gaps left by older versions.",
+            "zh-Hant": "修正存檔編輯器刪除、新增歷代塔麻及變更外觀的問題。儲存時也會補齊舊版留下的空槽。",
+            "zh-Hans": "修正存档编辑器删除、新增历代塔麻及更改外观的问题。保存时也会整理旧版留下的空槽。",
+            "ja": "セーブエディターで歴代たまごっちの削除、追加、外見の変更を修正しました。保存時に旧版で生じた空き枠も詰めます。",
+            "ko": "저장 편집기에서 이전 타마의 삭제, 추가 및 외형 변경을 수정했습니다. 저장하면 이전 버전에서 생긴 빈 슬롯도 정리됩니다.",
+            "de": "Das Löschen, Hinzufügen und Ändern des Aussehens früherer Tamas im Spielstandeditor wurde korrigiert. Beim Speichern werden auch Lücken aus älteren Versionen geschlossen.",
+            "es": "Se corrigió la eliminación, adición y edición de la apariencia de los Tamas anteriores en el editor de partidas. Al guardar también se cierran los huecos de versiones anteriores.",
+            "fr": "Correction de la suppression, de l’ajout et de la modification de l’apparence des anciens Tamas dans l’éditeur de sauvegardes. L’enregistrement comble aussi les emplacements vides laissés par les anciennes versions.",
+            "it": "Corretti l’eliminazione, l’aggiunta e il cambio di aspetto dei Tama precedenti nell’editor dei salvataggi. Il salvataggio riordina anche gli spazi vuoti lasciati dalle versioni precedenti.",
+            "pt": "Foram corrigidas a exclusão, a inclusão e a alteração da aparência de Tamas anteriores no editor de saves. Salvar também reorganiza os espaços vazios deixados por versões antigas."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.33",
       "changes": [
         {

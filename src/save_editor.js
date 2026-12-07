@@ -163,7 +163,14 @@ function saveEditorGuess(save) {
   return [1, 2, 3, 4, 5, 6, 7].filter(ed => !SV.paraCheck(save, ed).errors.length);
 }
 function saveEditorNew(source, slot, working, original = null, snapshot = null) {
-  return { source, slot, working, baseline: working, original, snapshot, changes: new Map() };
+  const baseline = working;
+  if (!source.lab && working.edition) {
+    const info = SV.paradiseEditorInfo(working);
+    const gap = info?.stars.findIndex(star => !star.used);
+    if (gap >= 0 && info.stars.some(star => star.used && star.slot > gap))
+      working = SV.paradiseEditorSet(working, {});
+  }
+  return { source, slot, working, baseline, original, snapshot, changes: new Map() };
 }
 async function saveEditorSwitchAllowed() {
   const session = saveEditor.session;
@@ -609,14 +616,9 @@ function saveEditorParadiseFields(holder, extensions, session, info, config, con
     saveEditorAction(actions, star.used ? 'Apply Changes' : 'Add Past Tama', () => runSaveEditor(() => {
       if (star.used && !body.value) { saveEditorTransform(session); return; }
       const appearance = editorResidents.build(context.saveEditorVisitors.get(Number(body.value)), C);
-      const record = editorResidents.memorial(image, star.slot, appearance.bytes);
-      const edits = star.used ? {} : { stars: new Map([[star.slot, { create: true, age: 0, cause: 1 }]]) };
-      const next = saveEditorWorking(session, edits), pages = new Map(next.pages);
-      for (let i = 0; i < record.record.length; i += EDITOR_PAGE)
-        pages.set(record.address + i, record.record.subarray(i, i + EDITOR_PAGE));
-      session.working = { ...next, pages };
-      session.changes.clear();
-      refreshSaveEditor(true);
+      const { record } = editorResidents.memorial(image, star.slot, appearance);
+      const edit = star.used ? { record } : { create: true, age: 0, cause: 1, record };
+      saveEditorTransform(session, { stars: new Map([[star.slot, edit]]) });
     }));
   }
   saveEditorItemFields(holder, session, info, context);
