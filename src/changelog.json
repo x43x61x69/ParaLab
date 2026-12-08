@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.35",
+      "changes": [
+        {
+          "kind": "feature",
+          "text": {
+            "en": "Six-field ROMs can optionally unlock Tama File entries for the same adult form across fields and imported Neon planets.",
+            "zh-Hant": "六區 ROM 可選擇連動解鎖不同原野及已匯入 Neon 星球上同造型的成年塔麻圖鑑條目。",
+            "zh-Hans": "六区 ROM 可选择联动解锁不同原野及已导入 Neon 星球上同造型的成年塔麻图鉴条目。",
+            "ja": "6エリアROMで、他のフィールドや追加したネオンの惑星にある同じ姿のおとなのたまファイルを一緒に解放できるようになりました。",
+            "ko": "6개 지역 ROM에서 다른 지역과 가져온 네온 행성에 있는 같은 모습의 성체 타마 파일을 함께 열 수 있습니다.",
+            "de": "ROMs mit sechs Gebieten können Einträge derselben erwachsenen Form in anderen Gebieten und importierten Neon-Planeten gemeinsam freischalten.",
+            "es": "Las ROM de seis zonas pueden desbloquear juntas las entradas de una misma forma adulta en distintas zonas y planetas Neon importados.",
+            "fr": "Les ROM à six zones peuvent débloquer ensemble les entrées de la même forme adulte dans plusieurs zones et sur les planètes Neon importées.",
+            "it": "Le ROM a sei aree possono sbloccare insieme le voci della stessa forma adulta in aree diverse e sui pianeti Neon importati.",
+            "pt": "As ROMs de seis áreas podem desbloquear juntos os registros da mesma forma adulta em outras áreas e nos planetas Neon importados."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.34",
       "changes": [
         {

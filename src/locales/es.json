@@ -202,6 +202,8 @@
   "myLabPointsLockHelp": "Instala o actualiza el menú ParaLab para añadir POINTS NEVER DROP al menú POINTS del dispositivo. Puedes seguir ganando puntos. Empieza desactivado en partidas nuevas.",
   "pointsLockPatchHelp": "Añade POINTS NEVER DROP en POINTS para impedir que baje el saldo. Empieza desactivado en partidas nuevas. En las ediciones anteriores de {editionParadise} también activa el editor de objetos y puntos.",
   "optionalRomPatches": "Parches de ROM opcionales",
+  "bookAliasesPatch": "Vincular formas iguales en el Tama File",
+  "bookAliasesPatchHelp": "Al criar a un adulto se desbloquean las entradas de la misma forma en otras zonas y en los planetas Neon importados. Las variantes regionales se coleccionan por separado.",
   "autopilotPatch": "Controles de piloto automático",
   "autopilotPatchHelp": "Añade controles de cuidado automático al editor de Tamagotchi del dispositivo. Están desactivados en las partidas nuevas.",
   "infiniteFuelPatch": "Combustible de viaje siempre lleno",

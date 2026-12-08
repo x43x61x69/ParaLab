@@ -219,6 +219,8 @@
   "myLabPointsLockHelp": "安装或更新 ParaLab 菜单后，即可添加“点数只增不减”（POINTS NEVER DROP）。在设备的“点数”菜单开启后，仍可获得点数。新存档默认关闭。",
   "pointsLockPatchHelp": "在设备的“点数”（POINTS）菜单加入“点数只增不减”（POINTS NEVER DROP）开关。新存档默认关闭。较早推出的 {editionParadise} 机型会一并启用道具和点数编辑。",
   "optionalRomPatches": "可选 ROM 补丁",
+  "bookAliasesPatch": "联动解锁同造型的塔麻图鉴",
+  "bookAliasesPatchHelp": "养成成年塔麻时，同时解锁其他原野和已导入的 Neon 星球上同一造型的条目。原野限定异款仍需分别收集。",
   "autopilotPatch": "自动照料控制",
   "autopilotPatchHelp": "在设备的拓麻歌子编辑器中加入自动照料设置。新存档默认关闭。",
   "infiniteFuelPatch": "旅行燃料始终全满",

@@ -91,6 +91,8 @@ function paralabShortcutOf(rom, menu) {
 const T = {
   en: {
     optionalRomPatches: 'Optional ROM Patches',
+    bookAliasesPatch: 'Link matching Tama File entries',
+    bookAliasesPatchHelp: 'Raising an adult unlocks entries for the same form across fields and imported Neon planets. Regional variants are collected separately.',
     autopilotPatch: 'Autopilot controls',
     autopilotPatchHelp: 'Adds optional automatic care controls to the on-device Tamagotchi Editor. The controls start off in new saves.',
     infiniteFuelPatch: 'Always-full travel fuel',
@@ -616,6 +618,7 @@ const gameplayPatches = [
   { key: 'eggHunt', flag: F.F_EGG_HUNT, feature: 'egg-hunt' },
   { key: 'neonTravel', flag: F.F_NEON_TRAVEL, feature: 'planet-travel' },
   { key: 'pointsLock', flag: F.F_POINTS_LOCK, feature: 'points-lock' },
+  { key: 'bookAliases', flag: F.F_BOOK_ALIASES, feature: 'linked-tama-files' },
 ];
 const gameplayPatchOptions = () => Object.fromEntries(gameplayPatches.map(({ key }) => [key, !!state[key]]));
 const menuWanted = () => !!(state.appsOnly || state.feld || state.bag || state.tama || state.autopilot || state.infiniteFuel || state.keepAwake || state.singleSlotToys || gameplayPatches.some(({ key }) => state[key]) || state.gplay || state.launch ||
@@ -4669,6 +4672,7 @@ function renderFeld() {
   const gameplayOff = !fe || !ed || la || !!state.clean || !!state.ctx.clean || (neon && !SV.neonSaveLayout(rom));
   const gameplaySupport = gameplayOff ? 0 : F.gameplayPatchSupport(rom, installedMenu);
   for (const { key, flag } of gameplayPatches) {
+    if (key === 'bookAliases') continue;
     const toggle = $(key + 'On');
     toggle.checked = !!state[key] && !la;
     toggle.disabled = !(gameplaySupport & flag) || (key === 'pointsLock' && !neon && bag.disabled);
@@ -4712,6 +4716,10 @@ function renderFeld() {
   const repairWalking = neonBuilt && S6.sixStale(si);
   const needsFieldSource = S6.sixMatchingResultNeeded(rom) || S6.sixFieldMapsUpdateNeeded(rom) || S6.sixDustAssetsNeeded(rom);
   $('sixOn').checked = (sixIn && !state.sixOff) || !!state.six || !!state.sixWant;
+  const bookAliases = $('bookAliasesOn');
+  $('bookAliasesRow').hidden = !sixCan || jade || !$('sixOn').checked || la || !!state.clean || !!state.ctx.clean;
+  bookAliases.checked = !!state.bookAliases;
+  bookAliases.disabled = $('bookAliasesRow').hidden || !fe || !S6.sixBookAliasesSupported(rom, installedMenu?.stubOff);
   $('sixOn').disabled = sixLocked;
   if (neonBuilt && state.feldInit) box.disabled = true;
   const sixPick = $('btnSix');
@@ -4789,7 +4797,7 @@ $('launchOn').onchange = (e) => busy(t("Updating Startup Settings"), async () =>
 function cleanCan() { const fe = F.embedded(); if (!fe || !fe.feldc) return false; const f = fe.feldc; for (let i = 0; i + 8 <= f.length; i += 4) if ((f[i] | f[i + 1] << 8 | f[i + 2] << 16 | f[i + 3] << 24) >>> 0 === 0x444C4546) return (f[i + 4] | f[i + 5] << 8) >= 10; return false; }
 $('cleanOn').onchange = (e) => busy(t("Updating ROM Layout"), async () => {
   state.clean = e.target.checked;
-  if (state.clean) { state.six = null; state.sixWant = false; }
+  if (state.clean) { state.six = null; state.sixWant = false; state.bookAliases = false; }
   await paraMainSync(); doomFreeSync();
   state.roomFree = null; cleanTabs();
   renderInfo(); renderFeld(); renderEmu(); renderDoom();
@@ -4798,7 +4806,7 @@ $('cleanClock').onchange = (e) => { state.cleanClock = e.target.checked; state.m
 $('sixOn').onchange = (e) => {
   state.sixOff = !e.target.checked && !!S6.sixInfo(state.ctx.rom);   // 1.6.8: take the extra fields out again
   state.sixWant = e.target.checked;
-  if (!e.target.checked) { state.six = null; state.neonDonor = null; }
+  if (!e.target.checked) { state.six = null; state.neonDonor = null; state.bookAliases = false; }
   else { state.feld = true; if (!state.six && S6.sixNeedsSource(state.ctx.rom)) $('fileSix').click(); }
   renderFeld(); renderNames();
 };

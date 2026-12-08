@@ -202,6 +202,8 @@
   "myLabPointsLockHelp": "ParaLab メニューをインストールまたは更新すると、本体の POINTS に「ポイントが減らない」（POINTS NEVER DROP）を追加できます。有効にしてもポイントを獲得できます。新規セーブではオフです。",
   "pointsLockPatchHelp": "本体の POINTS に POINTS NEVER DROP を追加し、オンにするとポイントが減らなくなります。新規セーブではオフです。旧版の {editionParadise} ではアイテムとポイントの編集機能も有効になります。",
   "optionalRomPatches": "オプションのROMパッチ",
+  "bookAliasesPatch": "同じ姿のたまファイルをまとめて解放",
+  "bookAliasesPatchHelp": "大人まで育てると、他のフィールドや追加したネオンの惑星にある同じ姿の項目も解放します。地域限定の別の姿は個別に集めます。",
   "autopilotPatch": "お世話の自動化",
   "autopilotPatchHelp": "本体のたまごっちエディターに自動お世話の設定を追加します。新しいセーブでは初期状態でオフです。",
   "infiniteFuelPatch": "旅行用燃料を常に満タンにする",

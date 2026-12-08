@@ -30,6 +30,8 @@ On Paradise ROMs with imported Neon characters, the baby follows the original ev
 
 To update the planet artwork in Tama Files and add the original Neon food cell icons on an existing Tropical or Glacier ROM with imported Neon characters, choose the original Neon Planets ROM again in **Menu** before saving. For the updated Matching Meals animations on an existing six-field ROM, choose its Land, Water or Sky source ROM again.
 
+For six-field ROMs, **Menu → Fields and Planets → Link matching Tama File entries** is off by default. Enable it before exporting to unlock all entries for the same adult form when you raise it, including entries on imported Neon planets. Regional forms each have their own entry to unlock.
+
 On Paradise, open **ParaLab → Tama → Stars (Past Tamas)**. Select an empty slot to set the appearance, age and cause of death, then confirm to save. Select an occupied slot to edit appearance, age or cause of death individually.
 
 ## Translate ROM Text

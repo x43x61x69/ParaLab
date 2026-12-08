@@ -202,6 +202,8 @@
   "myLabPointsLockHelp": "Installiere oder aktualisiere das ParaLab-Menü, um POINTS NEVER DROP im Gerätemenü POINTS hinzuzufügen. Punkte können weiterhin verdient werden. In neuen Spielständen ist der Schalter aus.",
   "pointsLockPatchHelp": "Ergänzt in POINTS den Schalter POINTS NEVER DROP, der einen sinkenden Punktestand verhindert. In neuen Spielständen ist er aus. In älteren {editionParadise}-Editionen wird auch der Gegenstands- und Punkteeditor aktiviert.",
   "optionalRomPatches": "Optionale ROM-Patches",
+  "bookAliasesPatch": "Gleiche Formen in der Tama-Datei verknüpfen",
+  "bookAliasesPatchHelp": "Beim Aufziehen eines erwachsenen Tamas werden Einträge derselben Form in anderen Gebieten und importierten Neon-Planeten freigeschaltet. Regionale Varianten werden separat gesammelt.",
   "autopilotPatch": "Autopilot-Steuerung",
   "autopilotPatchHelp": "Fügt dem Tamagotchi-Editor auf dem Gerät eine automatische Pflege hinzu. In neuen Spielständen ist sie ausgeschaltet.",
   "infiniteFuelPatch": "Reisetreibstoff immer voll",

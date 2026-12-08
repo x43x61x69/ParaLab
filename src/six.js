@@ -1914,6 +1914,16 @@ function embedded() { return SIX_B64.startsWith('__') ? null : b64(SIX_B64); }
  */
 const BOOK_B64 = '__BOOK_B64__', BOOK_AT = 0x300, BOOK_MAGIC = 0x36304b42;
 const BOOK_VERSION = 3;
+const BOOK_ALIAS_OFFSET = 0x5E0, BOOK_ALIAS_MAGIC = 0x534C4142;
+const BOOK_GROWTH_SITE = 0x21206, BOOK_GROWTH_ORIGINAL = 'f5f701fb';
+// Adult forms that share their native appearance in the Paradise and Neon
+// character tables. Each ID keeps its own growth rules, field and save flags.
+const BOOK_ALIAS_GROUPS = [
+  [4018, 4162], [4022, 4195], [4101, 4175], [4102, 4165], [4119, 4163],
+  [4034, 4166], [4129, 4177], [4050, 4170], [4078, 4174], [4079, 4176],
+  [4058, 4084, 4197], [4019, 4198], [4023, 4196], [4024, 4164], [4030, 4184],
+  [4038, 4167], [4040, 4169], [4047, 4168], [4051, 4172], [4053, 4173], [4062, 4171],
+];
 const BOOK_NEON_COUNTS = [24, 38, 24];
 const BOOK_NEON_NAMES = ['COSMIC PLANET', 'NEW TAMAGOTCHI PLANET', 'TAMAGOTCHI PLANET'];
 const BOOK_LAND_SPRITES = [144, 183, 145, 184, 146, 185];
@@ -2112,7 +2122,18 @@ function legacyBookCharacters(rom, profile) {
   return neon && { ...neon, rosters: rosters.slice(0, 3).flat(), sky: sky ? rosters[3] : [] };
 }
 
-function sixBookApply(rom, stubOff) {
+function sixBookAliasesSupported(rom, stubOff) {
+  if (kindOf(rom) !== 'gen3') return false;
+  if (hex(rom, BOOK_GROWTH_SITE, 4) === BOOK_GROWTH_ORIGINAL) return true;
+  if (!stubOff || u32(rom, stubOff + BOOK_AT + BOOK_ALIAS_OFFSET) !== BOOK_ALIAS_MAGIC) return false;
+  return hex(rom, BOOK_GROWTH_SITE, 4) === hex(bookAliasBranch(stubOff), 0, 4);
+}
+
+function bookAliasBranch(stubOff) {
+  return branch(XIP(BOOK_GROWTH_SITE), XIP(stubOff + BOOK_AT + BOOK_ALIAS_OFFSET + 12), true);
+}
+
+function sixBookApply(rom, stubOff, aliases = false) {
   const at = stubOff + BOOK_AT, kind = legacyBookKind(rom), legacy = LEGACY_BOOKS[kind];
   let data;
   try { data = legacy ? legacyBookCharacters(rom, legacy) : bookCharacters(rom); } catch (_) { return false; }
@@ -2123,10 +2144,22 @@ function sixBookApply(rom, stubOff) {
   if (sites.some(([off, orig]) => hex(rom, off, orig.length / 2) !== orig)) return false;
   const code = legacy ? legacy.code : BOOK_B64;
   const file = legacy ? 'book-' + kind : 'book';
-  const page = code.startsWith('__')
+  let page = code.startsWith('__')
     ? (typeof require === 'undefined' ? null : require('node:fs').readFileSync(__dirname + '/../device/rom-patches/' + file + '.bin'))
     : b64(code);
   if (!page) return false;
+  if (!legacy && u32(page, BOOK_ALIAS_OFFSET) === BOOK_ALIAS_MAGIC) {
+    if (!aliases) page = page.subarray(0, BOOK_ALIAS_OFFSET);
+    else {
+      if (sixInfo(rom)?.kind !== 'gen3' || !sixBookAliasesSupported(rom)) return false;
+      const table = u32(page, BOOK_ALIAS_OFFSET + 4), size = u32(page, BOOK_ALIAS_OFFSET + 8);
+      if (table < BOOK_ALIAS_OFFSET + 12 || table + size !== page.length || size !== 6 * (BOOK_ALIAS_GROUPS.length + 1)) return false;
+      const adults = new Set(C.charTable(C.arcFiles(rom, C.ASSET_BASE)[0]).filter(c => c.stage === 5 && c.field >= 1 && c.field <= 9).map(c => c.id));
+      const groups = BOOK_ALIAS_GROUPS.map(group => group.filter(id => adults.has(id))).filter(group => group.length > 1);
+      if (!groups.length) return false;
+      groups.forEach((group, i) => group.forEach((id, j) => w16(page, table + 6 * i + 2 * j, id)));
+    }
+  } else if (aliases) return false;
   const idsAt = u32(page, 60), countAt = u32(page, 68), namesAt = u32(page, 72);
   const spritesAt = u32(page, 8 + 4 * 11);
   const rostersAt = legacy ? u32(page, 76) : 0;
@@ -2151,6 +2184,7 @@ function sixBookApply(rom, stubOff) {
   neonSprites.forEach((id, i) => w16(page, spritesAt + 24 + 2 * i, id));
   rom.set(page, at);
   sites.forEach((site) => rom.set(bookReplacement(page, at, site), site[0]));
+  if (aliases) rom.set(bookAliasBranch(stubOff), BOOK_GROWTH_SITE);
   return page[countAt];
 }
 
@@ -2167,9 +2201,14 @@ function sixBookStrip(rom, stubOff) {
     const b = bookReplacement(page, at, site);
     return hex(rom, site[0], b.length) !== hex(b, 0, b.length);
   })) throw new Error('the native Tama File patch has changed');
+  if (!legacy && u32(page, BOOK_ALIAS_OFFSET) === BOOK_ALIAS_MAGIC) {
+    if (!sixBookAliasesSupported(rom, stubOff)) throw new Error('the linked Tama File entries patch has changed');
+    rom.set(bookBytes(BOOK_GROWTH_ORIGINAL), BOOK_GROWTH_SITE);
+  }
   sites.forEach(([off, orig]) => rom.set(bookBytes(orig), off));
 }
 
 root.ParaLabSix = { sixFieldMapsUpdateNeeded, sixFieldMapsUpdate, sixStale, sixWalkingUpdate, VERSION: SIX_VERSION, DNA: SIX_DNA, HUNT: SIX_HUNT, sixHunt, sixLabGamesUpdate, sixLabGamesUpdateNeeded, sixSceneUpdate, sixSceneUpdateNeeded, sixEggIntroUpdate, sixDustAssetsNeeded, sixDustAssetsUpdate, sixMatchingResultNeeded, sixMatchingResultUpdate, sixFieldsUpdate, sixFieldsUpdateNeeded, sixShopUpdate, sixShopUpdateNeeded, sixDna, sixDnaCan, sixApply, sixStrip, sixFix, compactSixAssets, sixCan, sixSource, sixInfo, sixNeedsSource, sixBookApply, sixBookStrip, kindOf, embedded, FLAG_OFF, SIX_OFF, packGroup, reduceOne, mapCells };
+root.ParaLabSix.sixBookAliasesSupported = sixBookAliasesSupported;
 if (typeof module !== 'undefined') module.exports = root.ParaLabSix;
 })(typeof window !== 'undefined' ? window : globalThis);

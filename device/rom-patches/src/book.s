@@ -620,3 +620,47 @@ skyRoster: .space 2 * 22
 extraIds: .space 2 * (3 * 22 + 24 + 38 + 24)
 #endif
 .ltorg
+
+#if !BOOK_PLATFORM
+/* Installed only at the native growth completion call. Other ways of opening
+ * a Tama File entry continue to address their original entry. */
+.org 0x5e0
+  .ascii "BALS"
+  .word aliasGroups - _start
+  .word aliasGroupsEnd - aliasGroups
+unlockGrowthAliases:
+  push {r4-r6, lr}
+  mov r4, r0
+  callGame (SET_PRIMARY-4)
+  adr r5, aliasGroups
+1:
+  ldrh r0, [r5]
+  cbz r0, 4f
+  cmp r4, r0
+  beq 2f
+  ldrh r0, [r5, #2]
+  cmp r4, r0
+  beq 2f
+  ldrh r0, [r5, #4]
+  cmp r4, r0
+  beq 2f
+  adds r5, #6
+  b 1b
+2:
+  movs r6, #3
+3:
+  ldrh r0, [r5], #2
+  cbz r0, 4f
+  cmp r0, r4
+  beq 5f
+  callGame (SET_PRIMARY-4)
+5:
+  subs r6, #1
+  bne 3b
+4:
+  pop {r4-r6, pc}
+.ltorg
+.align 2
+aliasGroups: .space 6 * 22
+aliasGroupsEnd:
+#endif

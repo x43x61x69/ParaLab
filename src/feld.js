@@ -36,6 +36,7 @@ const F_BOOK_SKY = 0x10000; // Jade Forest's separate Sky Tama File
 const F_NEON_TRAVEL = 0x20000, F_SINGLE_SLOT_TOYS = 0x40000;
 const F_EGG_HUNT = 0x80000;
 const F_POINTS_LOCK = 0x100000;
+const F_BOOK_ALIASES = 0x200000;
 const F_APPS = 512;  // ordinary launcher menu without legacy Paradise save tools
 const F_NEON_TAMA = 0x800;
 const F_NEON_EDIT = 1024;
@@ -1596,6 +1597,7 @@ function feldApply(rom, opts, saved, emb, E) {
   const eggHunt = canPatchGameplay && !!opts.eggHunt;
   const neonTravel = canPatchGameplay && !!opts.neonTravel;
   const pointsLock = canPatchGameplay && !!opts.pointsLock;
+  const bookAliases = canPatchGameplay && !!opts.bookAliases;
   const care = launch || opts.clean ? 0 :
     (opts.autopilot ? CARE_AUTOPILOT_PATCH : 0) | (opts.infiniteFuel ? CARE_FUEL_PATCH : 0);
   const neonLaunch = P.ring && launch;
@@ -1616,7 +1618,7 @@ function feldApply(rom, opts, saved, emb, E) {
   if (book9) neonGrowth.fixLayerIndices(out);
   const gplay = GPLAY && !!opts.gplay && !launch && !opts.clean; const fields = !!opts.fields && !launch, bag = !!opts.bag && !launch, tama = !!opts.tama && v6 && !launch, saves = fields && v6 && opts.saves !== false;
   if (care & CARE_AUTOPILOT_PATCH && !(tama || neonTama)) throw new Error('Autopilot requires the Tama Editor');
-  if (!fields && !bag && !tama && !gplay && !launch && !appsOnly && !book9 && !care && !keepAwake && !singleSlotToys && !eggHunt && !neonTravel && !pointsLock) throw new Error('nothing chosen');
+  if (!fields && !bag && !tama && !gplay && !launch && !appsOnly && !book9 && !care && !keepAwake && !singleSlotToys && !eggHunt && !neonTravel && !pointsLock && !bookAliases) throw new Error('nothing chosen');
   if (launch && (u32(emb.stub, LAUNCH_ENTRY) !== 0x4C01B672 || (u32(emb.stub, LCHECK_ENTRY) & 0xF800) !== 0xF000)) throw new Error('launcher template does not fit');   // cpsid i; ldr r4, feld_src / b.w lcheck
   const tab = E.sceneTable(out);
   if (!tab.PSID_HOME) throw new Error('home screen not found');
@@ -1827,10 +1829,11 @@ function feldApply(rom, opts, saved, emb, E) {
   HOOK_OFF.forEach((h, k) => w32(out, tab.PSID_HOME + 12 + 4 * k, (xip(stubOff) + h) | 1));
   if (launch) launchRedirect(out, tab, stubOff, tOff);
   else {
-    const regions = Six?.sixBookApply(out, stubOff);
+    const regions = Six?.sixBookApply(out, stubOff, bookAliases);
+    if (bookAliases && !regions) throw new Error('Linked Tama File entries require a compatible six-field ROM');
     if (regions) {
       const bookFlags = (regions === 4 ? 0 : F_BOOK6) |
-        (P.name === 'jade' && regions !== 6 ? F_BOOK_SKY : 0);
+        (P.name === 'jade' && regions !== 6 ? F_BOOK_SKY : 0) | (bookAliases ? F_BOOK_ALIASES : 0);
       w32(out, prog + ci + 36, u32(out, prog + ci + 36) | bookFlags);
     }
   }
@@ -1989,6 +1992,7 @@ function embedded() {
 function emuType(rom) { const m = u32(rom, APP_OFF + 0x140); return m === 0x37584D50 ? 't7' : m === 0x38584D50 ? 't18' : m === 0x31584D50 ? 'v1' : m === PMXC && appKind(rom) === 2 ? 'tama' : ''; }
 root.ParaLabFeld = { appearancePatchPage, appearancePatchStatus, installAppearancePatch, F_KEEP_AWAKE, F_NEON_TRAVEL, F_SINGLE_SLOT_TOYS, F_EGG_HUNT, F_POINTS_LOCK, gameplayPatchSupport, keepAwakeSupport, singleSlotToysSupport, poolCount, slotRanges, sixPoolTail, F_RING, F_RESIDENT_BANKS, F_NO_SHORTCUT, F_APPS, F_NEON_EDIT, F_NEON_TAMA, F_NEON_SAVES, CARE_AUTOPILOT_PATCH, CARE_FUEL_PATCH, careOptions, careSupport, neonSlotRange, neonActive, neonSwitchPending, neonAppearance, neonBagLayout, languagePatchPages, F_GPLAY, GPLAY, CLEAN_ROM, F_CLEAN, CLOCK_SEC, cleanReserved, cleanInfo, cleanBase, cleanApply, isClean, saveSlots, fieldOfSettings, lzPack, lzUnpack, slotPages, slotExportPages, slotBuild, poolUsed, slotParse, FIELD_TEXT, characters, saveEditorRoster, F_TAMA, F_SAVES, F_LAUNCH, isLaunch, launchRestore, emuType, familyOf, isSix, slotAddr, slotReadAsync, slotPlace, poolAddr, textTabelle, zeichenkette, edition, feldId, canFields, fieldNames, fieldNow, feldFind, feldSlots, feldStrip, feldApply, feldApps, appKind, itemCatalog, embedded, NAMES, F_FIELDS, F_BAG };
 if (typeof module !== 'undefined') module.exports = root.ParaLabFeld;
+root.ParaLabFeld.F_BOOK_ALIASES = F_BOOK_ALIASES;
 root.ParaLabFeld.menuPayload = menuPayload;
 root.ParaLabFeld.menuVersion = menuVersion;
 root.ParaLabFeld.careUsesLegacyStorage = careUsesLegacyStorage;

@@ -202,6 +202,8 @@
   "myLabPointsLockHelp": "ParaLab 메뉴를 설치하거나 업데이트하면 기기의 POINTS에 차감 방지 옵션(POINTS NEVER DROP)을 추가할 수 있습니다. 켜도 포인트를 획득할 수 있으며, 새 저장 데이터에서는 꺼져 있습니다.",
   "pointsLockPatchHelp": "기기의 POINTS에 잔액 감소를 막는 POINTS NEVER DROP 스위치를 추가합니다. 새 저장 데이터에서는 꺼져 있습니다. 이전 {editionParadise} 버전에서는 아이템 및 포인트 편집 기능도 켜집니다.",
   "optionalRomPatches": "선택적 ROM 패치",
+  "bookAliasesPatch": "같은 모습의 타마 파일 연동",
+  "bookAliasesPatchHelp": "성체까지 키우면 다른 지역과 가져온 네온 행성의 같은 모습 항목도 열립니다. 지역별 변형은 따로 수집합니다.",
   "autopilotPatch": "자동 돌봄 설정",
   "autopilotPatchHelp": "기기의 다마고치 편집기에 자동 돌봄 설정을 추가합니다. 새 저장 데이터에서는 기본적으로 꺼져 있습니다.",
   "infiniteFuelPatch": "여행 연료 항상 가득 채우기",
