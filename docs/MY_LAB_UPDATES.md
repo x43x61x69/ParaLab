@@ -24,6 +24,8 @@ For supported My Lab v1.0.00 dumps that already have the temporary **UART** entr
 
 ### Update the installed Flash Tool and rescue
 
+If your native My Lab opens Flash Tool from **Computer → UART**, create a fresh `MLTUPD.BIN` in **Update File** and install it through **Computer → Settings → Update**. You can also patch a recognized older UART update in **Existing update file**. After the update, open **Computer → UART** again and check the running Flash Tool version in Device Console. The device firmware version shown in My Lab Settings can still be v1.0.00.
+
 Use **Flash Tool Update** from the UART console. On native My Lab, first reopen the updated tool from **Computer → ParaLab → Flash Tool** and reconnect. ParaLab checks the separate startup path before offering **Update Rescue Flash Tool**. The device copies the verified tool and writes its rescue boot table after checking the copied program. Older menus that use the original launch marker receive the compatible marker.
 
 On My Lab on Paradise, install the current ParaLab Menu first. Flash Tool Update stages and verifies a separate bootable copy before replacing the rescue tool. The menu can open that copy if a rescue update is interrupted. On Paradise, the updater keeps the game boot and Download entry available and verifies the new rescue program before publishing its boot table.

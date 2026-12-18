@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.36",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed updating recognized older My Lab UART packages to the current Flash Tool.",
+            "zh-Hant": "修正已辨識的舊版 My Lab UART 更新檔無法升級至目前 Flash Tool 的問題。",
+            "zh-Hans": "修复已识别的旧版 My Lab UART 更新文件无法升级到当前 Flash Tool 的问题。",
+            "ja": "認識済みの旧 My Lab UART 更新ファイルを現行の Flash Tool に更新できるよう修正しました。",
+            "ko": "인식된 이전 My Lab UART 업데이트 파일을 현재 Flash Tool로 갱신할 수 있도록 수정했습니다.",
+            "de": "Das Aktualisieren erkannter älterer My-Lab-UART-Pakete auf das aktuelle Flash Tool wurde korrigiert.",
+            "es": "Se corrigió la actualización de paquetes UART antiguos reconocidos de My Lab al Flash Tool actual.",
+            "fr": "Correction de la mise à jour vers le Flash Tool actuel des anciens fichiers UART My Lab reconnus.",
+            "it": "Corretto l’aggiornamento dei pacchetti UART precedenti riconosciuti di My Lab al Flash Tool attuale.",
+            "pt": "Corrigida a atualização de pacotes UART antigos reconhecidos do My Lab para o Flash Tool atual."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.35",
       "changes": [
         {

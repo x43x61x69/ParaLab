@@ -303,7 +303,8 @@ function build(rom, boot, { feld, flashApp, hook, stub }) {
   const menu = menuTemplate(rom, feld, stub);
 
   const image = Uint8Array.from(rom);
-  if (uartBootstrapLabel(rom) !== null) removeUartBootstrap(image);
+  const bootstrap = inspectUartBootstrap(rom);
+  if (bootstrap) removeUartBootstrap(image, bootstrap);
   image.set(boot, STOCK_BOOT);
   image.set(menu.subarray(PARADISE_STUB, PARADISE_STUB + 0x1000), STUB);
   image.set(menu.subarray(MENU, MENU + size), MENU);
@@ -431,15 +432,30 @@ const UART_DISPATCHER = 0x1AE000, UART_ROWS = UART_DISPATCHER + 0x100;
 const UART_APP = 0x1AF000, UART_APP_CAPACITY = 0xE000;
 const UART_STOCK_ROWS = COMPUTER_ROWS, UART_ROW_BYTES = 32;
 const UPDATE_FIRST = 0x100000, UPDATE_LAST = 0xE00000, UPDATE_HEADER = 0x100;
+const legacyUartSites = [
+  [0x14897C, '48f61411c1f2070151600421', '4df20011c1f2090151600521'],
+  [0x1489AE, '0328', '0428'],
+  [0x1489BA, '48f61411c1f20701', '4df20011c1f20901'],
+  [0x148A8C, '48f61410c1f20700', '4df20010c1f20900'],
+  [0x148A9A, 'cbf745f8', '65f0b1fa'],
+];
+const computerUartSites = computerMenuCode.map(([offset, stock, , uart]) => [offset, stock, uart]);
 
 // Verify the entire reserved area, including erased padding, before reclaiming
-// it. These are writable My Lab UART bootstrap payloads from earlier builds.
-const uartBootstrapCrcs = [0x1DACC93A, 0xD05CCD00, 0x8BCDE04B];
+// it. Earlier My Lab releases shipped both writable and read-only tools.
+const uartBootstrapCrcs = new Map([
+  ['PLMLBS01', [0x1DACC93A, 0xD05CCD00, 0x8BCDE04B, 0x7D48C83C, 0x8A9E2A4E, 0xCBCA61DC]],
+  ['PLMLRO01', [0xB05D4C60, 0xBD0CFB7C, 0xC439401F, 0xB93A1C0C]],
+]);
 const uartBootstrapBinary = '__MYLAB_UART_WRITE_APP_B64__';
 let bundledBootstrapCrc;
 function uartBootstrapMatches(bytes) {
+  const marker = labTag(bytes, 8);
+  const known = uartBootstrapCrcs.get(marker);
+  if (!known) return false;
   const crc = C.crc32(bytes);
-  if (uartBootstrapCrcs.includes(crc)) return true;
+  if (known.includes(crc)) return true;
+  if (marker !== 'PLMLBS01') return false;
   if (bundledBootstrapCrc === undefined) {
     const app = uartBootstrapBinary.startsWith('__') ?
       require('node:fs').readFileSync(require('node:path').join(__dirname, '../../device/flash-tool/flashapp-mylab-bootstrap.bin')) :
@@ -451,15 +467,19 @@ function uartBootstrapMatches(bytes) {
   return crc === bundledBootstrapCrc;
 }
 
-function uartBootstrapLabel(rom) {
-  if (labTag(rom, UART_APP + 8) !== 'PLMLBS01' ||
-      !computerMenuCode.every(([offset, , , uart]) => same(rom.subarray(offset, offset + uart.length / 2), hex(uart))) ||
-      C.crc32(rom.subarray(UART_DISPATCHER, UART_ROWS)) !== 0x4947E324 ||
-      !same(rom.subarray(UART_ROWS, UART_ROWS + UART_ROW_BYTES),
-        rom.subarray(UART_STOCK_ROWS, UART_STOCK_ROWS + UART_ROW_BYTES)) ||
+function inspectUartBootstrap(rom) {
+  if (C.crc32(rom.subarray(UART_DISPATCHER, UART_ROWS)) !== 0x4947E324 ||
       u32(rom, UART_ROWS + UART_ROW_BYTES + 4) !== 0x7FFD ||
       !rom.subarray(UART_ROWS + UART_ROW_BYTES + 8, UART_APP).every(byte => byte === 0xFF) ||
       !uartBootstrapMatches(rom.subarray(UART_APP, UART_APP + UART_APP_CAPACITY))) return null;
+
+  const match = (sites, patched) => sites.every(([offset, stock, uart]) =>
+    same(rom.subarray(offset, offset + stock.length / 2), hex(patched ? uart : stock)));
+  const legacy = match(legacyUartSites, true) && match(computerUartSites, false);
+  if (!legacy && !(match(computerUartSites, true) && match(legacyUartSites, false))) return null;
+  const stockRows = legacy ? 0x189914 : UART_STOCK_ROWS;
+  if (!same(rom.subarray(UART_ROWS, UART_ROWS + UART_ROW_BYTES),
+    rom.subarray(stockRows, stockRows + UART_ROW_BYTES))) return null;
 
   const label = u32(rom, UART_ROWS + UART_ROW_BYTES);
   try {
@@ -471,15 +491,16 @@ function uartBootstrapLabel(rom) {
     const languages = C.arcFiles(rom.subarray(start, start + strings.ulen), 0);
     const words = Array.from('UART', letter => C.TXT_ENC[letter]);
     if (languages.every(table => table.length >= 2 * (label + 2) && label < u16(table, 0) &&
-        same(C.txtWords({ b: table, offs: [u16(table, 2 * (label + 1))] }, 0), words))) return label;
+        same(C.txtWords({ b: table, offs: [u16(table, 2 * (label + 1))] }, 0), words)))
+      return { label, sites: legacy ? legacyUartSites : computerUartSites };
   } catch {
     // A malformed asset archive cannot identify a UART launcher.
   }
   return null;
 }
 
-function removeUartBootstrap(image) {
-  for (const [offset, stock, , uart] of computerMenuCode) patchBytes(image, offset, uart, stock);
+function removeUartBootstrap(image, bootstrap) {
+  for (const [offset, stock, uart] of bootstrap.sites) patchBytes(image, offset, uart, stock);
   image.fill(0xFF, UART_DISPATCHER, UART_APP + UART_APP_CAPACITY);
   return image;
 }
@@ -490,12 +511,12 @@ function uartProbeRom(stock, entry, app, updatePayloadOnly = false, pram = null)
   if (!entry.length || entry.length > UART_ROWS - UART_DISPATCHER ||
       app.length < 16 || app.length > UART_APP_CAPACITY ||
       !['PLMLRO01', 'PLMLBS01'].includes(labTag(app, 8))) throw new Error('Invalid My Lab UART tool');
-  const bootstrapLabel = uartBootstrapLabel(stock);
-  if (bootstrapLabel === null && !stock.subarray(UART_DISPATCHER, UART_APP + UART_APP_CAPACITY)
+  const bootstrap = inspectUartBootstrap(stock);
+  if (!bootstrap && !stock.subarray(UART_DISPATCHER, UART_APP + UART_APP_CAPACITY)
       .every(byte => byte === 0xFF)) throw new Error('No free space for the UART tool');
   const rom = Uint8Array.from(stock);
-  if (bootstrapLabel !== null) removeUartBootstrap(rom);
-  const label = bootstrapLabel ?? addMyLabLabel(rom, 'UART');
+  if (bootstrap) removeUartBootstrap(rom, bootstrap);
+  const label = bootstrap?.label ?? addMyLabLabel(rom, 'UART');
   // The full ParaLab menu occupies Computer's fifth row. Put the temporary
   // UART launcher in that same slot so installing ParaLab replaces it in place.
   for (const [offset, original, menu, uart] of computerMenuCode) {
@@ -1038,8 +1059,8 @@ const screenFitOperations = {
   }),
 };
 function screenFitSupport(image, legacyCode, firmwareOnly = false) {
-  let stock = uartBootstrapLabel(image) !== null && status(image) === 'install'
-    ? removeUartBootstrap(Uint8Array.from(image)) : image;
+  const bootstrap = status(image) === 'install' ? inspectUartBootstrap(image) : null;
+  let stock = bootstrap ? removeUartBootstrap(Uint8Array.from(image), bootstrap) : image;
   if (pointsLockState(stock) === true) {
     if (stock === image) stock = Uint8Array.from(image);
     for (const { offset, stock: original } of pointsSites) stock.set(original, offset);
