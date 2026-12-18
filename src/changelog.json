@@ -1,6 +1,26 @@
 {
   "releases": [
     {
+      "version": "0.3.37",
+      "changes": [
+        {
+          "kind": "bug",
+          "text": {
+            "en": "Fixed 6-in-1 Tamas going to the wrong field when released for a new egg, and duplicate Expansions appearing in the shop on Land, Water, or Sky.",
+            "zh-Hant": "修正 6 合 1 ROM 換蛋時塔麻被放到錯誤原野，以及陸地、水域和天空的商店重複販售原野擴充的問題。",
+            "zh-Hans": "修复 6 合 1 ROM 换蛋时塔麻被放到错误原野，以及陆地、水域和天空的商店重复出售原野扩展的问题。",
+            "ja": "6エリアROMで新しいたまごを迎える際にたまごっちが別のフィールドへ行く問題と、りく・みず・そらのショップで拡張が重複して販売される問題を修正しました。",
+            "ko": "6-in-1 ROM에서 새 알을 받을 때 타마가 잘못된 지역으로 가거나 땅, 물, 하늘 상점에서 확장 항목이 중복 판매되는 문제를 수정했습니다.",
+            "de": "In 6-in-1-ROMs kehren Tamas beim Wechsel zu einem neuen Ei ins richtige Gebiet zurück. In den Shops von Land, Wasser und Himmel werden keine Erweiterungen doppelt angeboten.",
+            "es": "Se corrigió que los Tamas fueran a la zona equivocada al recibir un huevo nuevo en las ROM 6 en 1 y que la tienda de Tierra, Agua o Cielo ofreciera expansiones duplicadas.",
+            "fr": "Correction, dans les ROM 6 en 1, du départ des Tamas vers la mauvaise zone à l’arrivée d’un nouvel œuf et des extensions en double en boutique sur Terre, dans l’Eau ou dans le Ciel.",
+            "it": "Corretto un problema nelle ROM 6 in 1 per cui i Tama finivano nell’area sbagliata quando si riceveva un nuovo uovo e il negozio di Terra, Acqua o Cielo offriva espansioni duplicate.",
+            "pt": "Corrigidos nas ROMs 6 em 1 os problemas de Tamas irem para a área errada ao receber um novo ovo e de expansões duplicadas na loja de Terra, Água ou Céu."
+          }
+        }
+      ]
+    },
+    {
       "version": "0.3.36",
       "changes": [
         {

@@ -5015,7 +5015,7 @@ async function composeBaseRom(deferResidentBanks = false) {
   const si0 = S6.sixInfo(state.ctx.rom);
   const sixUp = (!!si0 && (si0.version < S6.VERSION || !sixSame(si0)) && !S6.sixNeedsSource(state.ctx.rom)) ||
     sixDnaUp(si0) || S6.sixFieldsUpdateNeeded(state.ctx.rom) || S6.sixLabGamesUpdateNeeded(state.ctx.rom) ||
-    S6.sixShopUpdateNeeded(state.ctx.rom) || S6.sixSceneUpdateNeeded(state.ctx.rom) ||
+    S6.sixShopUpdateNeeded(state.ctx.rom) || S6.sixSceneUpdateNeeded(state.ctx.rom) || S6.sixRuntimeUpdateNeeded(state.ctx.rom) ||
     S6.sixMatchingResultNeeded(state.ctx.rom, state.six);
   const emuUp = emuUpPending();
   const codecUp = LZ?.updateNeeded(state.ctx.rom);
@@ -5131,11 +5131,12 @@ async function composeBaseRom(deferResidentBanks = false) {
     try { rom = S6.sixApply(rom, state.six, S6.embedded(), { planet: state.sixPlanet !== false, fieldMenu: state.sixMenu !== false, losslessMaps: true }); }
     catch (e) { toast(t('sixFail', { e: em(e) }), true); return null; }
   }
-  if (S6.DNA && S6.sixInfo(rom)) rom = S6.sixDna(rom, S6.embedded(), true);
-  if (S6.HUNT && S6.sixInfo(rom)) rom = S6.sixHunt(rom);   // 1.7.3 test23: egg hunt per field
   try {
     const sixHelper = S6.embedded();
+    if (S6.DNA && S6.sixInfo(rom)) rom = S6.sixDna(rom, sixHelper, true);
+    if (S6.HUNT && S6.sixInfo(rom)) rom = S6.sixHunt(rom);
     rom = S6.sixSceneUpdate(S6.sixShopUpdate(S6.sixLabGamesUpdate(rom, sixHelper)), sixHelper);
+    rom = S6.sixRuntimeUpdate(rom);
     rom = S6.sixMatchingResultUpdate(S6.sixEggIntroUpdate(rom, state.six), state.six);
     rom = S6.sixDustAssetsUpdate(rom, state.six);
     if (state.six) rom = S6.sixFieldMapsUpdate(rom, state.six);

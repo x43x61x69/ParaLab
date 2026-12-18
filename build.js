@@ -252,7 +252,7 @@ let feld = fs.readFileSync(__dirname + '/src/feld.js', 'utf8');
 let six = fs.readFileSync(__dirname + '/src/six.js', 'utf8');
 {
   const binary = (name) => fs.readFileSync(__dirname + '/device/rom-patches/' + name + '.bin').toString('base64');
-  six = six.replace('__SIX_B64__', binary('six')).replace('__BOOK_B64__', binary('book'))
+  six = six.replace('__SIX_B64__', binary('six')).replace('__SIX_RUNTIME_B64__', binary('six-runtime')).replace('__BOOK_B64__', binary('book'))
     .replace('__BOOK_GEN1_B64__', binary('book-gen1')).replace('__BOOK_JADE_B64__', binary('book-jade'));
 }
 if (six.includes('</script')) throw new Error('script end tag inside source');

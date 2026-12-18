@@ -1583,9 +1583,11 @@ function feldApply(rom, opts, saved, emb, E) {
   const specialFood = root.ParaLabSpecialFood?.inspect(out);
   const residentBanks = root.ParaLabResidentBanks || (typeof require !== 'undefined' ? require('./paradise_resident_banks.js') : null);
   const banks = residentBanks?.inspect(out);
+  const sixRuntime = root.ParaLabSix || (typeof require !== 'undefined' ? require('./six.js') : null);
   const languagePages = languagePatchPages(out);
   const codeEnd = Math.min(CODE_END, lz4Page, neonGrowthPage, ...languagePages,
-    shortcutPage ?? CODE_END, lab?.codePage(out) ?? CODE_END, specialFood?.page ?? CODE_END, banks?.page ?? CODE_END);
+    shortcutPage ?? CODE_END, lab?.codePage(out) ?? CODE_END, specialFood?.page ?? CODE_END, banks?.page ?? CODE_END,
+    sixRuntime?.sixRuntimePage(out) ?? CODE_END);
   if (feldFind(out, emb.stub)) throw new Error('the menu is already built in');
   const ed = edition(out);
   if (!ed) throw new Error('edition not recognised');

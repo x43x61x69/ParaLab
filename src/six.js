@@ -290,6 +290,93 @@ function branch(src, dst, link) {
   const o = new Uint8Array(4); w16(o, 0, h1); w16(o, 2, h2); return o;
 }
 
+// All six fields share three physical slots. These call sites use the live
+// bank as well as the slot when releasing a resident or selling an expansion.
+const SIX_RUNTIME_B64 = '__SIX_RUNTIME_B64__';
+const RUNTIME_PAGES = [0x10A000, 0x10B000, 0x10C000, 0x10D000];
+const RUNTIME_RELEASE = [
+  [0x1004E0DA, 0x100039D4, 4], [0x1004E0DE, 0x10018CC8, 8],
+  [0x1004F056, 0x100039D4, 4], [0x1004F05A, 0x10018CC8, 8],
+  [0x1008C7BE, 0x100039D4, 4], [0x1008C7C2, 0x10018CC8, 8],
+];
+const RUNTIME_SHOP = [0x10046DE8, 0x100315DC, 0x1004C6AC, 0x1004C824, 0x1004C8E2, 0x1004D182]
+  .map(at => [at, 0x10018358, 12]);
+const RUNTIME_SITES = [...RUNTIME_RELEASE, ...RUNTIME_SHOP];
+const runtimeOffset = at => at - XIP(0);
+let runtimeCode;
+function runtimePayload() {
+  if (!runtimeCode) {
+    runtimeCode = SIX_RUNTIME_B64.startsWith('__') && typeof require !== 'undefined'
+      ? new Uint8Array(require('node:fs').readFileSync(__dirname + '/../device/rom-patches/six-runtime.bin'))
+      : b64(SIX_RUNTIME_B64);
+    if (u32(runtimeCode, 0) !== 0x31525853 || runtimeCode.length > 0x1000 ||
+        ![4, 8, 12].every(at => (u32(runtimeCode, at) & 1) && u32(runtimeCode, at) >= 17 && u32(runtimeCode, at) < runtimeCode.length))
+      throw new Error('Invalid six-field runtime program');
+  }
+  return runtimeCode;
+}
+function sameBytes(rom, at, bytes) {
+  return bytes.every((byte, i) => rom[at + i] === byte);
+}
+function runtimeCall([at, original, entry], page) {
+  return branch(at, page === undefined ? original : XIP(page) + (u32(runtimePayload(), entry) & ~1), true);
+}
+function sixRuntimePage(rom) {
+  if (sixInfo(rom)?.kind !== 'gen3') return undefined;
+  return RUNTIME_PAGES.find(page => u32(rom, page) === 0x31525853 && sameBytes(rom, page, runtimePayload()));
+}
+function sixRuntimeUpdateNeeded(rom) {
+  const info = sixInfo(rom);
+  if (info?.kind !== 'gen3' || info.version !== SIX_VERSION) return false;
+  const page = sixRuntimePage(rom);
+  const matches = (sites, target) => sites.every(site => sameBytes(rom, runtimeOffset(site[0]), runtimeCall(site, target)));
+  return page === undefined || !matches(RUNTIME_SHOP, page) || !matches(RUNTIME_RELEASE, info.dna ? page : undefined);
+}
+function sixRuntimeUpdate(rom) {
+  if (!sixRuntimeUpdateNeeded(rom)) return rom;
+  const { dna } = sixInfo(rom);
+  let page = sixRuntimePage(rom);
+  for (const site of RUNTIME_SITES) {
+    const [at] = site, offset = runtimeOffset(at);
+    if (!sameBytes(rom, offset, runtimeCall(site)) &&
+        (page === undefined || !sameBytes(rom, offset, runtimeCall(site, page))))
+      throw new Error('Six-field resident or Expansion shop code has changed at 0x' + at.toString(16));
+  }
+  // The release trampoline calls the v7 DNA init and swap routines.
+  if (dna && (hex(rom, SIX_OFF + 0xC9A, 8) !== '1fb5ad4c20686189' || hex(rom, SIX_OFF + 0xEFE, 8) !== '7fb5144c20682189'))
+    throw new Error('Six-field resident storage code has changed');
+  if (page === undefined) {
+    const settings = root.ParaLabSettings || (typeof require !== 'undefined' ? require('./settings.js') : null);
+    const reservations = settings.reservations(rom);
+    page = RUNTIME_PAGES.find(at => rom.subarray(at, at + 0x1000).every(byte => byte === 0xFF) &&
+      !reservations.some(([start, end]) => start < at + 0x1000 && at < end));
+    if (page === undefined) throw new Error('No unallocated flash page for the six-field fixes');
+  }
+  const out = new Uint8Array(rom);
+  out.set(runtimePayload(), page);
+  for (const site of RUNTIME_RELEASE) out.set(runtimeCall(site, dna ? page : undefined), runtimeOffset(site[0]));
+  for (const site of RUNTIME_SHOP) out.set(runtimeCall(site, page), runtimeOffset(site[0]));
+  return out;
+}
+function sixRuntimeStrip(rom, releaseOnly = false) {
+  if (sixInfo(rom)?.kind !== 'gen3') return;
+  const page = sixRuntimePage(rom);
+  const sites = releaseOnly ? RUNTIME_RELEASE : RUNTIME_SITES;
+  for (const site of sites) {
+    const offset = runtimeOffset(site[0]);
+    const hooked = RUNTIME_PAGES.find(candidate => sameBytes(rom, offset, runtimeCall(site, candidate)));
+    if (hooked !== undefined && hooked !== page)
+      throw new Error('Six-field runtime program does not match its hooks');
+  }
+  if (page === undefined) return;
+  for (const site of sites) {
+    const offset = runtimeOffset(site[0]);
+    if (sameBytes(rom, offset, runtimeCall(site, page))) rom.set(runtimeCall(site), offset);
+    else if (!sameBytes(rom, offset, runtimeCall(site))) throw new Error('Six-field runtime hooks have changed');
+  }
+  if (!releaseOnly) rom.fill(0xFF, page, page + runtimePayload().length);
+}
+
 // ------------------------------------------------------------ data pack
 // Header: u32 word offsets (in 16 bit units) of 22 tables, then the end.
 function dpSplit(d) {
@@ -1040,6 +1127,7 @@ function sixStrip(rom) {
     }
   }
   const put = (o, h) => { for (let k = 0; k < h.length / 2; k++) out[o + k] = parseInt(h.substr(2 * k, 2), 16); };
+  sixRuntimeStrip(out);
   if (info.dna) dnaStrip(out, K, info);
   if (info.food && K.food) foodStrip(out, K);
   put(f(K.bg.at), K.bg.orig); put(f(K.child.at), K.child.orig);
@@ -1567,6 +1655,7 @@ function sixDna(rom, blob, on) {
   if (!info || info.version < 7 || !!info.dna === !!on) return rom;
   const K = KINDS[info.kind], out = new Uint8Array(rom);
   if (!on) {
+    sixRuntimeStrip(out, true);
     dnaStrip(out, K, info);
     if (info.fieldMenu && hex(out, ADULT_FIELDS_AT, ADULT_FIELDS_NEW.length / 2) === ADULT_FIELDS_NEW) {
       out.set(bookBytes(ADULT_FIELDS_OLD), ADULT_FIELDS_AT);
@@ -1576,7 +1665,8 @@ function sixDna(rom, blob, on) {
   if (info.food && K.food) foodStrip(out, K);
   if (!SIX_DNA || !K.dna || !blob || u32(blob, P_DNA_FN) === 0 || !dnaCan(out, K)) return rom;
   dnaInstall(out, K, blob, info.fieldMenu);
-  return sixFieldsUpdate(out, blob);
+  const updated = sixFieldsUpdate(out, blob);
+  return sixRuntimePage(updated) === undefined ? updated : sixRuntimeUpdate(updated);
 }
 /** Can this ROM get DNA per field? */
 function sixDnaCan(rom) { const i = sixInfo(rom), k = i ? i.kind : kindOf(rom); return SIX_DNA && !!k && !!KINDS[k].dna; }
@@ -1701,7 +1791,7 @@ function sixApply(rom, land, blob, opts = {}) {
     if (wantFood) upgraded = sixFood(upgraded, blob);
     upgraded = sixFieldsUpdate(sixHunt(upgraded), blob);
     upgraded = sixSceneUpdate(sixShopUpdate(sixLabGamesUpdate(upgraded, blob)), blob);
-    return sixDustAssetsUpdate(sixMatchingResultUpdate(sixEggIntroUpdate(upgraded, land), land), land);
+    return sixRuntimeUpdate(sixDustAssetsUpdate(sixMatchingResultUpdate(sixEggIntroUpdate(upgraded, land), land), land));
   }
   if (have) rom = sixStrip(rom);
   const kind = kindOf(rom);
@@ -1804,7 +1894,7 @@ function sixApply(rom, land, blob, opts = {}) {
   if (lossless) w32(out, SIX_OFF + 32, u32(out, SIX_OFF + 32) | LOSSLESS_FIELD_MAPS);
   if (games) out.set(games.bytes, gBase);
   const upgraded = sixSceneUpdate(sixShopUpdate(sixLabGamesUpdate(sixFieldsUpdate(out, blob), blob)), blob);
-  return sixFix(sixDustAssetsUpdate(sixMatchingResultUpdate(sixEggIntroUpdate(upgraded, land), land), land));
+  return sixFix(sixRuntimeUpdate(sixDustAssetsUpdate(sixMatchingResultUpdate(sixEggIntroUpdate(upgraded, land), land), land)));
 }
 /** Fix the walking picture indices without rebuilding the other six-field imports. */
 function sixWalkingUpdate(rom, land) {
@@ -2210,5 +2300,6 @@ function sixBookStrip(rom, stubOff) {
 
 root.ParaLabSix = { sixFieldMapsUpdateNeeded, sixFieldMapsUpdate, sixStale, sixWalkingUpdate, VERSION: SIX_VERSION, DNA: SIX_DNA, HUNT: SIX_HUNT, sixHunt, sixLabGamesUpdate, sixLabGamesUpdateNeeded, sixSceneUpdate, sixSceneUpdateNeeded, sixEggIntroUpdate, sixDustAssetsNeeded, sixDustAssetsUpdate, sixMatchingResultNeeded, sixMatchingResultUpdate, sixFieldsUpdate, sixFieldsUpdateNeeded, sixShopUpdate, sixShopUpdateNeeded, sixDna, sixDnaCan, sixApply, sixStrip, sixFix, compactSixAssets, sixCan, sixSource, sixInfo, sixNeedsSource, sixBookApply, sixBookStrip, kindOf, embedded, FLAG_OFF, SIX_OFF, packGroup, reduceOne, mapCells };
 root.ParaLabSix.sixBookAliasesSupported = sixBookAliasesSupported;
+Object.assign(root.ParaLabSix, { sixRuntimePage, sixRuntimeUpdateNeeded, sixRuntimeUpdate });
 if (typeof module !== 'undefined') module.exports = root.ParaLabSix;
 })(typeof window !== 'undefined' ? window : globalThis);
